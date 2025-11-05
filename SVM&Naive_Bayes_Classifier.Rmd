@@ -1,0 +1,650 @@
+---
+title: "Recitation 12"
+author: "STAT 412"
+date: "10 June 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# Part 1 : Support Vector Machine
+
+<span style="color:darkred"> **1.1. Description**</span>
+
+The objective of the support vector machine algorithm is to find a hyperplane in an N-dimensional space(N — the number of features) that distinctly classifies the data points. It works both for classification and regression problems.
+
+![Possible Hyperplane](svm.png){width=70%}.
+
+To separate the two classes of data points, there are many possible hyperplanes that could be chosen. Our objective is to find a plane that has the maximum margin, i.e the maximum distance between data points of both classes. Maximizing the margin distance provides some reinforcement so that future data points can be classified with more confidence.
+
+<span style="color:red">**Hyperplanes and Support Vectors**</span>
+
+![](https://miro.medium.com/max/1400/1*ZpkLQf2FNfzfH4HXeMw4MQ.png){width=70%}
+
+**Hyperplanes** are decision boundaries that help classify the data points. Data points falling on either side of the hyperplane can be attributed to different classes. Also, the dimension of the hyperplane depends upon the number of features. If the number of input features is 2, then the hyperplane is just a line. If the number of input features is 3, then the hyperplane becomes a two-dimensional plane. It becomes difficult to imagine when the number of features exceeds 3.
+
+![](https://miro.medium.com/max/1400/0*ecA4Ls8kBYSM5nza.jpg){width=70%}
+
+**Support vectors** are data points that are closer to the hyperplane and influence the position and orientation of the hyperplane. Using these support vectors, we maximize the margin of the classifier. Deleting the support vectors will change the position of the hyperplane. These are the points that help us build our SVM.
+
+**Margin** is the distance between the hyperplane and the closest data point.
+
+<span style="color:red">**Maximal Margin Classifier**</span>
+
+The main motivation is to draw a decision boundary that maximizes the distance to support vector points. If the decision boundary is too close to a support vector, it will be highly sensitive to noises and not generalize well. Even very changes in independent variables may cause a misclassification.
+
+<span style="color:red">**Support Vector Classifier**</span>
+
+It is also known as Soft Margin Classifier. 
+
+In practice, real data is messy and cannot be separated perfectly with a hyperplane.
+Maximal Margin Classifier tries to separate all positive and negative examples (i.e. two different classes) and does not allow any points to be misclassified. This results in an overfit model or, in some cases, a decision boundary cannot be find with a standard SVM. An overfit SVM achieves a high accuracy with training set but will not perform well on new, previously unseen examples. To overcome this issue,  “soft margin” SVM was improved to allow some examples to be misclassified or be on the wrong side of decision boundary. Soft margin SVM often result in a better generalized model.
+
+<span style="color:green">**How to treat Non-linear Separable Data?**</span>
+
+Imagine a case - if there is no straight line (or hyperplane) which can separate two classes? In the image shown below (left one), there is a circle in 2D with red and green data points all over it such that adjacent data points are of different colors.
+
+![](https://miro.medium.com/max/1400/1*mCwnu5kXot6buL7jeIafqQ.png)
+
+SVM handles the above case by using a kernel function to handle non-linear separable data.
+
+In simple words, it is a method to make SVM run in case of non-linear separable data points. The kernel function transforms the data into a higher dimensional feature space to make it possible to perform the linear separation. There exist different kernel functions which are linear, polynomial, sigmoid and radial basis (RBF). RBF is generally the most popular one.
+
+<span style="color:green">**How SVM works?**</span>
+
+**Step 1:** Choose an optimal hyperplane which maximize margin
+
+**Step 2:** Applies penalty for misclassification (cost 'c' tuning parameter).
+
+**Step 3:** If non-linearly separable data points, transform data to high dimensional space where it is easier to classify with linear decision surfaces (Kernel trick)
+
+<span style="color:red">**Gamma vs C parameter**</span>
+
+RBF kernel function is defined by gamma parameter which basically controls the distance of influence of a single training point. Low values of gamma indicates a large similarity radius which results in more points beign grouped together. For high values of gamma, the points need to be very close to each other in order to be considered in the same group or class. Therefore, models with very large gamma values tend to overfit. Following visualization explain the concept better
+
+![](https://vitalflux.com/wp-content/uploads/2020/07/C-Values-Page-3-1024x832.png)
+
+The C parameter is a regularization parameter used to set the tolerance of the model to allow the misclassification of data points in order to achieve lower generalization error. Higher the value of C, lesser is the tolerance and what is trained is a maximum-margin classifier. Smaller the value of C, larger is the tolerance of misclassification and what gets trained is a soft-margin classifier that generalizes better than maximum-margin classifier. The C value controls the penalty of misclassification.
+
+For linear kernel, we just need to optimize the c parameter. However, if we want to use an RBF kernel, both c and gamma parameter need to optimized simultaneously. If gamma is large, the effect of c becomes negligible. If gamma is small, c effects the model just like how it affects a linear model. Typical values for c and gamma are as follows:
+
+0.0001 < gamma < 10
+
+0.1 < c < 100
+
+**Note:** Specific optimal values may exist depending on the application. In addition, it is very significant to remember for SVM that the input data need to be normalized so that features are on the same scale and compatible.
+
+<span style="color:darkgreen">**Advantages of SVM**</span>
+
+- SVM performs well in case of non-linear separable data using kernel trick.
+
+- It works well in high dimensional space (i.e. large number of predictors) 
+
+- It works well in case of text or image classification.
+
+- It does not suffer multicollinearity problem
+
+<span style="color:darkgreen">**Disadvantages of SVM**</span>
+
+- It takes a lot of time on large sized data sets
+
+- It does not directly return probability estimates.
+
+- The linear kernel is almost similar to logistic regression in case of linear separable data.
+
+**IMPORTANT NOTE**
+
+For Classification with linear boundary , maximal margin classifier and support vector classifier are applied. For classification with nonlinear boundary ,support vector machine is applied.
+
+<span style="color:darkred"> **1.2. Analysis**</span>
+
+<span style="color:blue"> **Support Vector Classifiers**</span>
+
+In practice, real data is messy and cannot be separated perfectly with a hyperplane.
+
+The constraint of maximizing the margin of the line that separates the classes must be relaxed. This is often called the soft margin classifier or support vector classifier. This change allows some points in the training data to violate the separating line.
+
+The `e1071` has implemented several statistical learning methods. The svm() method can fit a support vector classifier when the argument kernel='linear' is used. The cost argument allows us to specify the cost of a violation to the margin. Thus when the cost is small, the margins will be wide and there will be many support vectors.
+
+```{r}
+set.seed(1)
+#Create our own test data
+x <- matrix(rnorm(20*2), ncol=2)
+y <- c(rep(-1,10), rep(1,10))
+x[y==1,]=x[y==1,] + 1
+```
+
+Let’s take a look at these data
+
+```{r}
+plot(x, col=(3-y))
+```
+
+They are not, Now we can fit the support vector classifier. To perform classification we have to specify the response as a factor.
+
+```{r}
+library(e1071)
+
+dat <- data.frame(x=x, y=as.factor(y))
+svm.fit <- svm(y ~., data=dat, kernel='linear', cost=10, scale=FALSE)
+# Plot the SVC obtained
+plot(svm.fit, dat)
+```
+
+```{r}
+summary(svm.fit)
+
+```
+
+The summary lets us know there were 7 support vectors, four in the first class and three in the second. What if we used a smaller cost parameter instead?
+
+```{r}
+svm.fit2 <- svm(y ~., data=dat, kernel = 'linear', cost=0.1, scale=FALSE)
+plot(svm.fit2, dat)
+```
+
+```{r}
+summary(svm.fit2)
+```
+With a smaller value of cost we obtain a margin number of support vectors via the larger margin.
+
+The e1071 library has a built-in `tune()` function that performs 10-fold cross-validation on the models.
+
+```{r}
+set.seed(1)
+tune.out <- tune(svm, y ~., data=dat, kernel='linear',
+                 ranges=list(cost=c(0.001,0.01,0.1,1,5,10,100)))
+summary(tune.out)
+```
+
+Here we see that `cost = 0.1` results in the lowest cross-validation error rate. tune() also stores the best model obtained accessed through `$best.model`, thus we can predict using test data. Here we create a simulated test set.
+
+```{r}
+xtest=matrix(rnorm(20*2), ncol=2)
+ytest=sample(c(-1,1), 20, rep=TRUE)
+xtest [ ytest ==1 ,]= xtest [ ytest ==1 ,] + 1
+testdat=data.frame(x=xtest, y=as.factor(ytest))
+```
+
+Then predict the class labels of the test observations from the cross validated results.
+
+```{r}
+yhat <- predict(tune.out$best.model, testdat)
+library(caret)
+confusionMatrix(yhat, testdat$y)
+
+```
+
+
+<span style="color:blue"> **Support Vector Machine**</span>
+
+The dataset contains information on different clients who received a loan at least 10 years ago. The variables income (yearly), age, loan (size in euros) and LTI (the loan to yearly income ratio) are available. Our goal is to devise a model which predicts, based on the input variables Loan , input and age, whether or not a default will occur within 10 years.
+
+
+```{r}
+credit<-read.csv("creditset.csv",header=TRUE)
+head(credit)
+```
+```{r}
+str(credit)
+```
+
+The class of default10yr is wrong. Let us save it as factor
+
+```{r}
+credit$default10yr<-as.factor(credit$default10yr)
+```
+
+As written and known, SVM is a supervised learning algorithm. Therefore, we are supposed to have train and test data to design the model and predict the unseen objects.
+
+```{r}
+library(dplyr)
+library(caret)
+set.seed(123)
+training.samples <- credit$default10yr %>%createDataPartition(p = 0.8, list = FALSE) #createDataPartition helps you define train set index
+train.data  <- credit[training.samples, ]
+test.data <- credit[-training.samples, ]
+```
+
+There are some packages to apply SVM in R. Among them, the most famous and frequently used one is `e1071` package. svm function is used to create the model. You can see the syntax of the code below.
+
+
+In SVM model, there exist some hyperparameters such as cost parameter and gamma parameter. We need to set tune the hyperparameters which directly affect the performance of the machine before it’s construction. To do so, we use `tune.svm` funciton from `e1071` package.
+
+```
+tune.svm(x, y = NULL, data = NULL, degree = NULL, gamma = NULL, coef0 = NULL,
+         cost = NULL, nu = NULL, class.weights = NULL, epsilon = NULL, ...)
+```
+
+where x denotes inputs and y denote response variable. The remaining arguments are hyperparameters.
+
+Let’s see the effect of hyperparameters on the perfomance of the machine.
+
+Firstly, I create the machine with default paramaters, then I will create another machine with tuned hyperparameters.
+
+```{r}
+library(e1071)
+svm_default<-svm(default10yr~income + age + loan , data=train.data)
+svm_default
+```
+
+You can see the parameters about the model from the output above. If you are interested in other parameters use $ sign.
+
+```{r}
+svm_default$gamma
+```
+
+Now, let’s tune the parameter.
+
+```{r}
+tuned_parameter=tune.svm(train.data[,2:4],train.data[,6],gamma = 10^(-5:-1), cost = 10^(-3:1))
+tuned_parameter$best.parameters$cost
+```
+
+```{r}
+tuned_parameter$best.parameters$gamma
+
+```
+
+The optimal cost value for the data is 10. Also, the gamma parameter is 0.1 while it is 0.33 in the default model.
+
+You can visualize this process.
+
+```{r}
+plot(tuned_parameter)
+```
+Now let us construct SVM model using the best parameters obtained in `tune.svm`function
+```{r}
+svm_tuned<-svm(default10yr~income + age + loan ,data=train.data,kernel="radial",cost=tuned_parameter$best.parameters$cost,gamma=tuned_parameter$best.parameters$gamma,type="C-classification")
+svm_tuned
+```
+
+Let’s calculate classification error rate for both models considering both training and test data.
+
+Firstly, let us define classification error rate function 
+
+```{r}
+calc_class_err = function(actual, predicted) {
+  mean(actual != predicted)
+}
+```
+
+To make a prediction in SVM, you can use predict function as usual.
+
+
+Let us obtain predicted values for simple SVM model obtained in first (use train set). Then, we shall compute the classification error rate
+```{r}
+#training set predictions
+pred_train_default <-predict(svm_default,train.data[,2:4])
+#train.data[,2:4] are the input variables
+calc_class_err(pred_train_default,train.data[,6])
+```
+
+Let us obtain predicted values for tuned SVM model obtained in second (use train set). Then, we shall compute the classification error rate
+
+```{r}
+#training set predictions
+pred_train_tuned <-predict(svm_tuned,train.data[,2:4])
+#train.data[,2:4] are the input variables
+```
+
+```{r}
+calc_class_err(pred_train_tuned,train.data[,6])
+
+```
+
+Let us obtain predicted values for simple SVM model obtained in first (use test set). Then, we shall compute the classification error rate
+
+```{r}
+#test set predictions
+pred_test_default <-predict(svm_default,test.data[,2:4])
+#test.data[,1:8] are the input variables
+calc_class_err(pred_test_default,test.data[,6])
+```
+
+Let us obtain predicted values for tuned SVM model obtained secondly (use test set). Then, we shall compute the classification error rate
+
+```{r}
+#test set predictions
+pred_test_tuned <-predict(svm_tuned,test.data[,2:4])
+#test.data[,1:8] are the input variables
+calc_class_err(pred_test_tuned,test.data[,6])
+```
+
+It is seen that the tuned parameters does not work well in terms of classification error.
+
+In addition to this, let’s calculate other classification performance metrics for train and test data.
+
+```{r}
+## Train performance for default model
+
+train_tab = table(predicted = pred_train_default, actual = train.data[,6])
+library(caret)
+train_con_mat = confusionMatrix(train_tab)
+c(train_con_mat$overall["Accuracy"], 
+  train_con_mat$byClass["Sensitivity"], 
+  train_con_mat$byClass["Specificity"])
+```
+
+```{r}
+## Test Data performance for default model
+
+test_tab = table(predicted = pred_test_default, actual = test.data[,6])
+library(caret)
+test_con_mat = confusionMatrix(test_tab)
+c(test_con_mat$overall["Accuracy"], 
+  test_con_mat$byClass["Sensitivity"], 
+  test_con_mat$byClass["Specificity"])
+```
+
+```{r}
+## Train performance for tuned model
+
+train_tab = table(predicted = pred_train_tuned, actual = train.data[,6])
+library(caret)
+train_con_mat = confusionMatrix(train_tab)
+c(train_con_mat$overall["Accuracy"], 
+ train_con_mat$byClass["Sensitivity"], 
+  train_con_mat$byClass["Specificity"])
+```
+
+```{r}
+## Test performance for tuned model
+
+test_tab = table(predicted = pred_test_tuned, actual = test.data[,6])
+library(caret)
+test_con_mat = confusionMatrix(test_tab)
+c(test_con_mat$overall["Accuracy"], 
+  test_con_mat$byClass["Sensitivity"], 
+  test_con_mat$byClass["Specificity"])
+```
+
+On the average, it can be said that default svm outperforms the tuned one.
+
+<span style="color:blue"> **Support Vector Regression**</span>
+
+In this part, we will use the Boston data set which includes housing data with features of the houses and their prices. We would like to predict the medv column or the medium value.
+
+
+```{r}
+library(MASS)
+data(Boston)
+str(Boston)
+```
+
+To create a basic svm regression in r, we use the `svm()` method from the `e17071` package. We supply two parameters to this method. The first parameter is a formula medv ~ . which means model the medium value parameter by all other parameters. Then, we supply our data set, Boston.
+
+```{r}
+library(e1071)
+model = svm(medv ~ ., data = Boston)
+print(model)
+```
+
+We will now see how to model a linear regression using the `Caret` package. We will use this library as it provides us with many features for real life modeling.
+
+To do this, we use the `train` method. We pass the same parameters as above, but in addition we pass the `method = 'svmRadial'` model to tell Caret to use a svm model. Caret also provides us with the fllowing svm options: “svmRadial”, “svmLinear”, or “svmPoly”.
+
+```{r}
+set.seed(1)
+library(caret)
+library(kernlab)
+model <- train(medv ~ ., data = Boston, method = 'svmRadial')
+model
+```
+
+**Preprocessing with Caret**
+
+One feature that we use from Caret is preprocessing. Often in real life data science we want to run some pre processing before modeling. We will center and scale our data by passing the following to the train method: preProcess = c("center", "scale")
+
+```{r}
+set.seed(1)
+
+model2 <- train( medv ~ ., data = Boston, method = 'svmRadial', preProcess = c("center", "scale"))
+model2
+```
+
+**Splitting the Data Set**
+
+Often when we are modeling, we want to split our data into a train and test set. This way, we can check for overfitting. We can use the `createDataPartition` method to do this. In this example, we use the target `medv` to split into an 80/20 split, p = .80.
+
+This function will return indexes that contains 80% of the data that we should use for training. We then use the indexes to get our training data from the data set.
+
+```{r}
+set.seed(1)
+inTraining <- createDataPartition(Boston$medv, p = .80, list = FALSE)
+training <- Boston[inTraining,]
+testing  <- Boston[-inTraining,]
+```
+
+```{r}
+set.seed(1)
+
+model3 <- train( medv ~ ., data = training, method = 'svmRadial', preProcess = c("center", "scale"))
+model3
+```
+
+Now, we want to check our data on the test set. We can use the subset method to get the features and test target. We then use the predict method passing in our model from above and the test features.
+
+Finally, we calculate the RMSE  to compare to the model above.
+
+```{r}
+test.features = subset(testing, select=-c(medv))
+test.target = subset(testing, select=medv)[,1]
+predictions = predict(model3, newdata = test.features)
+# RMSE
+sqrt(mean((test.target - predictions)^2))
+```
+
+**Cross Validation**
+
+In practice, we don’t normal build our data in on training set. It is common to use a data partitioning strategy like k-fold cross-validation that resamples and splits our data many times. We then train the model on these samples and pick the best model. Caret makes this easy with the trainControl method.
+
+We will use 10-fold cross-validation in this tutorial. To do this we need to pass three parameters method = "repeatedcv", number = 10 (for 10-fold). We store this result in a variable.
+
+```{r}
+set.seed(1)
+ctrl <- trainControl(method = "cv",number = 10)
+```
+
+Now, we can retrain our model and pass the `trainControl` response to the `trControl` parameter. Notice the our call has added `trControl = set.seed`
+
+```{r}
+set.seed(1)
+model4 <- train(medv ~ .,data = training , method = 'svmRadial',preProcess = c("center", "scale"), trCtrl = ctrl)
+model4
+```
+
+This results seemed to have improved our accuracy for our training data. Let’s check this on the test data to see the results.
+
+```{r}
+test.features = subset(testing, select=-c(medv))
+test.target = subset(testing, select=medv)[,1]
+predictions = predict(model4, newdata = test.features)
+# RMSE
+sqrt(mean((test.target - predictions)^2))
+```
+
+**Tuning Hyper Parameters**
+
+To tune a svm model, we can give the model different values of C which represents cost and sigma. Caret will retrain the model using different lambdas and select the best version.
+
+```{r}
+set.seed(1)
+
+tuneGrid <- expand.grid(
+  C = c(0.25, .5, 1),
+  sigma = 0.1
+)
+
+model5 <- train(
+  medv ~ .,
+  data = training,
+  method = 'svmRadial',
+  preProcess = c("center", "scale"),
+  trControl = ctrl,
+  tuneGrid = tuneGrid
+)
+model5
+```
+
+Finally, we can again plot the model to see how it performs over different tuning parameters.
+
+```{r}
+plot(model5)
+
+```
+
+# Part 2 : Naive Bayes Classifier
+
+<span style="color:darkred"> **2.1. Description**</span>
+
+Naive Bayes classifier is a classification algorithm in machine learning and is included in supervised learning. This algorithm is quite popular to be used in Natural Language Processing or NLP. This algorithm is based on the Bayes Theorem created by Thomas Bayes. Therefore, we must first understand the Bayes Theorem before using the Naive Bayes Classifier.
+
+The essence of the Bayes theorem is conditional probability where conditional probability is the probability that something will happen, given that something else has already occurred. By using conditional probability, we can find out the probability of an event will occur given the knowledge of the previous event.
+
+$$
+P(A\B)=\frac{P(B\A)P(A)}{P(B)}
+$$
+By using the basis of the Bayes theorem, the Naive Bayes Classifier formula can be written as follows :
+
+$$
+P(y\x_1,...,x_j)=\frac{P(x_1,...,x_j\y)P(y)}{P(x_1,...,x_j )}
+$$
+Because marginal probability always remains the same in the calculation of naive bayes classifier, then we can ignore the calculation of marginal probability. In the Naive Bayes classifier, we determine the class of data points into based on the value of the greatest posterior probability.
+
+Some assumptions used in the Naive Bayes Classifier are that each feature in the data may not be **correlated** or **mutually independent**. Then the second for likelihood P (x | y) must follow one of the statistical distributions, namely Gaussian, Multinomial, or Bernoulli.
+
+<span style="color:red"> **Naive Bayes by Hands**</span>
+
+**Ex:** Assume we have the following data in Table 1 and we want to classify new data with the following criteria :
+
+Age = 21–30
+
+Income = Medium
+
+Status = Married
+
+![](https://miro.medium.com/max/324/1*dTs_YTwaOCFZ8x1D9COZ2A.png)
+
+**1.** First, Calculate Prior Probability P(y):
+
+- P (Buy=yes) → 7/15 → 0,467
+
+- P (Buy=no) → 8/15 → 0,533
+
+**2.** Second, Calculate the Likelihood each features P (x | y):
+
+- P (Age = 21–30 | Buy=yes) → 2/7 → 0,285
+
+- P (Age = 21–30 | Buy=no) → 3/8 → 0,375
+
+- P (Income= Medium | Buy=yes) → 1/7 → 0,143
+
+- P (Income= Medium | Buy=no) → 5/8 → 0,625
+
+- P (Status= Married | Buy=yes) → 4/7 → 0,571
+
+- P (Status= Married | Buy=no) → 5/8 → 0,625
+
+**3.** Calculate Total Likelihood
+
+- P (x | Buy=yes) → 0,285 * 0,143 * 0,571 = 0,0233
+
+- P (x | Buy=no) → 0,375 * 0,625 * 0,625 = 0,1464
+
+**4.** Calculate Posterior Probability P(y | x):
+
+- P (x | Buy=yes) * P (Buy=yes) → 0,0233 * 0,467 = 0,0108
+
+- P (x | Buy=no) * P (Buy=no) → 0,1464 * 0,533 = 0,0781
+
+From the above calculation, it was found that the new data belonged to the class that **did not buy**.
+
+<span style="color:darkred"> **2.2. Analysis**</span>
+
+For the example, we will use Pima Indians Diabetes Database dataset from mlbench package. The dataset is about prediction of the onset of diabetes in female Pima Indians from medical record data. You can find out more details about the dataset from here.
+
+```{r}
+library(mlbench)
+data(PimaIndiansDiabetes)
+head(PimaIndiansDiabetes)
+```
+```{r}
+dim(PimaIndiansDiabetes)
+
+```
+As you see, it has 9 variables and 768 observations.
+
+```{r}
+str(PimaIndiansDiabetes)
+
+```
+
+As you see, all feaures are numeric and our response variable, diabetes, is binary. In other words, it is a categorical variable with two levels.
+
+To make the rest of the analysis simplier, we can recode our response variable.
+
+```{r}
+PimaIndiansDiabetes$diabetes<-as.factor(ifelse(PimaIndiansDiabetes$diabetes=="neg",1,0))
+head(PimaIndiansDiabetes$diabetes)
+```
+
+Naive Bayes classifier is a supervised learning algorithm. Therefore, we are supposed to have train and test data to design the model and predict the unseen objects.
+
+```{r}
+library(dplyr)
+library(caret)
+set.seed(123)
+training.samples <- PimaIndiansDiabetes$diabetes %>%createDataPartition(p = 0.8, list = FALSE) #createDataPartition helps you define train set index
+train.data  <- PimaIndiansDiabetes[training.samples, ]
+test.data <- PimaIndiansDiabetes[-training.samples, ]
+```
+
+Start with checking the correlation of the numerical variables, since Bayes Classifier requires a independence assumption.
+
+```{r}
+#install.packages("ggcorrplot")
+library(ggcorrplot)
+corr=cor(PimaIndiansDiabetes[,-9])
+#extract the numerical variables
+corr
+```
+
+```{r}
+ggcorrplot(corr, method = "circle")
+```
+
+```{r}
+library(e1071)
+NBclassfier=naiveBayes( diabetes ~ . , data=train.data)
+print(NBclassfier)
+```
+
+The naiveBayes function assumed gaussian distributions for numeric varibles. Also, the priori are calculated from the porportion of the training data. The prioris are shown when the object is printed. The Y values are the means and standard deviations of the predictors within each class.
+
+```{r}
+##Train
+
+train_pred1<-predict(NBclassfier, newdata = train.data, type = "class")
+
+train_tab1 = table(predicted = train_pred1 , actual = train.data$diabetes)
+library(caret)
+train_con_mat1 = confusionMatrix(train_tab1)
+c(train_con_mat1$overall["Accuracy"], 
+  train_con_mat1$byClass["Sensitivity"], 
+  train_con_mat1$byClass["Specificity"])
+```
+
+```{r}
+##Test
+
+test_pred1<-predict(NBclassfier, newdata = test.data, type = "class")
+
+test_tab1 = table(predicted = test_pred1 , actual = test.data$diabetes)
+library(caret)
+test_con_mat1 = confusionMatrix(test_tab1)
+c(test_con_mat1$overall["Accuracy"], 
+  test_con_mat1$byClass["Sensitivity"], 
+  test_con_mat1$byClass["Specificity"])
+```
+

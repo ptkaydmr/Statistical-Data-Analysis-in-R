@@ -1,0 +1,392 @@
+---
+title: "Recitation 5"
+author: "STAT412"
+date: '2022-04-15'
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# 1. Confounding Variable
+
+In any experiment, there are two main variables:
+
+
+**The independent variable:** the variable that an experimenter changes or controls so that they can observe the effects on the dependent variable
+
+**The dependent variable:** the variable being measured in an experiment that is “dependent” on the independent variable
+
+![](https://www.statology.org/wp-content/uploads/2021/02/confound1-768x189.png)
+
+Researchers are often interested in understanding how changes in the independent variable affect the dependent variable.
+
+However, sometimes there is a third variable that is not accounted for that can affect the relationship between the two variables under study.
+
+![](https://www.statology.org/wp-content/uploads/2021/02/confound2-768x375.png)
+
+This type of variable is known as a confounding variable and it can confound the results of a study and make it appear that there exists some type of cause-and-effect relationship between two variables that doesn’t actually exist.
+
+For example, suppose a researcher collects data on ice cream sales and shark attacks and finds that the two variables are highly correlated. Does this mean that increased ice cream sales cause more shark attacks? That’s unlikely. The more likely cause is the confounding variable temperature. When it is warmer outside, more people buy ice cream and more people go in the ocean.
+
+<span style="color:red"> **In order for a variable to be a confounding variable, it must meet the following requirements:**</span> 
+
+**1. Correlated with the independent variable** 
+ 
+In the previous example, temperature was correlated with the independent variable of ice cream sales. In particular, warmer temperatures are associated with higher ice cream sales and cooler temperatures are associated with lower sales.
+
+**2. Causal relationship with the dependent variable**
+
+In the previous example, temperature had a direct causal effect on the number of shark attacks. In particular, warmer temperatures cause more people to go into the ocean which directly increases the probability of shark attacks occurring.
+
+
+<span style="color:red">**Why Are Confounding Variables Problematic?**</span> 
+
+Confounding variables are problematic for two reasons:
+
+- **Confounding variables can make it seem that cause-and-effect relationships exist when they don’t.**
+
+In our previous example, the confounding variable of temperature made it seem like there existed a cause-and-effect relationship between ice cream sales and shark attacks.However, we know that ice cream sales don’t cause shark attacks. The confounding variable of temperature just made it seem this way.
+
+- **Confounding variables can mask the true cause-and-effect relationship between variables.**
+
+Suppose we’re studying the ability of exercise to reduce blood pressure. One potential confounding variable is starting weight, which is correlated with exercise and has a direct causal effect on blood pressure. While increased exercise may lead to reduced blood pressure, an individual’s starting weight also has a big impact on the relationship between these two variables.
+
+<span style="color:darkred"> **Application**</span> 
+
+**Data Description**
+
+In 1993, an experiment was conducted at Ohio State University exploring the relationship between heart rate and the frequency at which that person stepped up and down on steps of various heights. The response variable, heart rate, was measured in beats per minute. There were two different step heights: 5.75 inches (coded as 0), and 11.5 inches (coded as 1). There were three rates of stepping: 14 steps/min. (coded as 0), 21 steps/min. (coded as 1), and 28 steps/min. (coded as 2). This resulted in six possible height/frequency combinations. Each subject performed the activity for three minutes. Subjects were kept on pace by the beat of an electric metronome. One experimenter counted the subject’s pulse for 20 seconds before and after each trial. The subject always rested between trials until her or his heart rate returned to close to the beginning rate. Another experimenter kept track of the time spent stepping.
+
+Each subject was always measured and timed by the same pair of experimenters to reduce variability in the experiment. Each pair of experimenters was treated as a block. 
+
+- Order : the overall performance order of the trial 
+
+- Block : the subject and experimenters’block number 
+
+- Height: 0 if step at the low(5.75”) height, 1 if at the high(11.5”)height 
+
+- Frequency : the rate of stepping. 0 if slow(14steps/min), 1 if medium(21steps/min), 2 if high(28steps/min)
+
+- RestHR : the resting heart rate of the subject before a trial, in beats per minute
+
+- HR : the final heart rate of the subject after a trial,in beats per minute
+
+```{r}
+#Import the data which is saved as heart.txt
+
+heart.dat<-read.table("heart.txt",header=T)
+head(heart.dat) #Take a quick look at the data, which seems fine
+```
+
+```{r}
+dim(heart.dat)
+```
+In heart attack data, there exist 30 observations and 5 variables
+Let us look the class of the each variable to detect whether there exists a mistake or not
+
+```{r}
+str(heart.dat)
+```
+We notice that some factor variables are not being treated that way. Now, let us remodify the class of the factor variables
+
+```{r}
+heart.dat$Block<-as.factor(heart.dat$Block) 
+heart.dat$Height<-as.factor(heart.dat$Height) 
+heart.dat$Frequency<-as.factor(heart.dat$Frequency)
+```
+
+Now, there is no more mistake with the classes of the variables. Then, we move on calculating the descriptive statistics 
+
+```{r}
+summary(heart.dat)
+```
+The descriptive statistics shows that there is balance  in the design. This is good for defeating confounding if it exists.
+
+Our variable of interest is HR. Now, let us examine the relationship between HR variable and covariates; seperately.
+
+```{r}
+cor(heart.dat$HR,heart.dat$RestHR)
+```
+```{r}
+library(ggplot2)
+p1<-ggplot(heart.dat,aes(x=RestHR,y=HR))+geom_point(position="jitter",col="darkred")
+p2<-ggplot(heart.dat,aes(x=RestHR,y=HR))+geom_point(position="jitter",col="darkred") +geom_smooth()
+library(gridExtra)
+grid.arrange(p1,p2,nrow=1)
+
+```
+It seems that there is a relationship between the RestHR and HR. 
+```{r}
+p3<-ggplot(heart.dat,aes(x=Frequency, y=HR, fill=Frequency))+geom_boxplot()
+p4<-ggplot(heart.dat,aes(x=Height, y=HR, fill=Height))+geom_boxplot()
+library(gridExtra)
+grid.arrange(p3,p4,nrow=1)
+
+```
+
+```{r}
+p5<-ggplot(heart.dat,aes(x=Block, y=HR, fill=Block))+geom_boxplot()
+p5
+```
+As it is seen from the all boxplot for categorical variable and dependent variable that the levels of the categorical variable have different median value of HR. These indicates that categorical variables **may** have an impact on the heart rate.
+```{r}
+uni1<-lm(HR ~ RestHR, data=heart.dat)
+summary(uni1)
+```
+```{r}
+uni2<-lm(HR ~ Block, data=heart.dat)
+summary(uni2)
+```
+Note that category 1 is the "reference category", whose mean is given by the intercept. İt is also noted that only category 4 reaches "significance", it is very common for this to happen for categorical variables
+
+```{r}
+uni3<-lm(HR ~ Height, data=heart.dat)
+summary(uni3)
+```
+```{r}
+uni4<-lm(HR ~ Frequency, data=heart.dat)
+summary(uni4)
+```
+Now, we will compare these estimated coefficients with the full model, to check for any differences in the estimated parameters
+
+```{r}
+mult<-lm(HR ~ ., data=heart.dat)
+summary(mult)
+```
+For ease of comparison, let us create the following table:
+
+![](comparison.png)
+
+When we compare the outputs from SLR and MLR, we see that there is a significant change for the coefficient of the RestHR. Let us count the this change in terms of percentage. 
+
+```{r}
+Percentage_Change = (uni1$coefficients[2] - mult$coefficients[10])/uni1$coefficients[2]*100
+Percentage_Change
+```
+Since the percentage change is 83.82%, which is greater than 10%. The MLR model may suffer from multicoLlinearity problem or confounding variable. Now,  Let us decide the reason of this change by calculating the variance inflation factor
+
+```{r}
+library(car)
+vif(mult)
+```
+There is no multicollinearity problem in the multiple linear regression model since the vif values of the covariates are less than 10.
+Therefore, it can be concluded that the MLR model suffers from the confounding variable.
+
+Now, let us decide the confounding factor.
+
+```{r}
+p6<-ggplot(heart.dat,aes(x=Frequency, y=RestHR, fill=Frequency))+geom_boxplot()
+p7<-ggplot(heart.dat,aes(x=Height, y=RestHR, fill=Height))+geom_boxplot()
+library(gridExtra)
+grid.arrange(p6,p7,nrow=1)
+```
+The  median values of Rest HR for Frequency levels seem close to each other. This indicates that there  may not be association between restHR and frequency. For good measure, let us apply one way ANOVA if restHR is normally distributed. If not, apply nonparametric approach such as Kruskal Wallis.
+
+The  median values of Rest HR for Height levels seem close to each other. This indicates that there  may not be association between restHR and Height. To prove this, let us apply one way ANOVA if restHR is normally distributed. If not, apply nonparametric approach such as Wilcoxon signed rank test.
+
+```{r}
+shapiro.test(heart.dat$RestHR)
+```
+
+```{r}
+t.test(heart.dat[heart.dat$Height==0,]$RestHR, heart.dat[heart.dat$Height==1,]$RestHR, alternative = "two.sided")
+
+```
+It can be concluded that Height does not have a significant effect on restHR
+```{r}
+one.way <- aov(RestHR ~ Frequency, data = heart.dat)
+summary(one.way)
+```
+It can be concluded that Frequency does not have a significant effect on restHR
+
+```{r}
+p8<-ggplot(heart.dat,aes(x=Block, y=RestHR, fill=Block))+geom_boxplot()
+p8
+```
+The  median values of Block for Height levels seems to be not close to each other. This indicates that there  may be association between restHR and Block. To prove this, let us apply one way ANOVA 
+
+```{r}
+
+one.way <- aov(RestHR ~ Block, data = heart.dat)
+summary(one.way)
+
+```
+One-way ANOVA result shows that the block variable has an effect on the restHR.
+Then, we can say that block variable is confounding variable. 
+
+It can be concluded that block variable is an important variable that should be included in the predictive model (although it is not significant) to see the actual relationship between the restHR and HR variable. The interpretation of The SLR model for restHR and HR can lead to invalid conclusions because of the existence of the confounding variable. 
+
+
+# 2. Interaction
+
+In regression, when the influence of an independent variable on a dependent variable keeps varying based on the values of other independent variables, we say that there is an interaction effect.
+
+For instance, determining the probability of dropout of a school student can depend on the number of years of education completed so far. At the same time, the effect of the number of years of education on the probability of dropout can change significantly based on the gender of the student. In such cases, we say that there is a interaction effect of these two variables (the number of years of education completed and gender) on the chances of dropout.
+
+
+<span style="color:red"> **Why include an interaction term?**</span> 
+
+We say that 2 variables interact when one influences the effect of the other. In this case, their main effects (the separate effect of each of them on the outcome) should no longer be considered in isolation as it doesn’t make sense anymore to interpret the effect of one while holding the other constant
+
+An interaction can also occur between 3 or more variables making the situation much more complex, but for practical purposes and in most real-world situations, you won’t have to deal with such complexities.
+
+So we’ve established that when an interaction exists between 2 variables, you wouldn’t want to miss out on it. On the other hand, including all possible interactions for all predictors in your model will make it both uninterpretable and statistically flawed 
+
+In a regression model, consider including the interaction between 2 variables when:
+
+**(i) They have large main effects**
+
+Variables that have a large influence on the response are more likely to have a statistically significant interaction with other factors that influence this outcome.
+
+For example, because alcohol is known to be an important factor that increases the risk of liver cirrhosis, when studying the effect of other factors on cirrhosis, many studies consider the interaction between them and alcohol.
+
+**(ii) The effect of one changes for various subgroups of the other**
+
+This change can be:
+
++  opposite effect for each subgroup of the other variable
+
++  the same effect with different intensity between subgroups of the other variable
+
+In general, you should study the interaction between 2 variables whenever you suspect that a change in one variable will increase (or decrease) the effectiveness of another one in the model.
+
+For instance, Gastric bypass surgery is beneficial for extremely obese individuals (BMI > 40) and not for those who are just overweight (25 < BMI < 30). So when studying the effect of this type of surgery on the risk of mortality, including its interaction with BMI is a reasonable decision:
+
+$Mortality=\beta_0+\beta_1Surgery + \beta_2BMI + \beta_3Surgery × BMI$
+
+**(iii) The interaction has been proven in previous studies**
+
+A meta-analysis showed that cigarette smoking interacts with hepatitis B and C infections on the risk of liver cancer. So whenever we want to study the effect of chronic hepatitis on liver cancer, we should include smoking as a main effect and as an interaction with hepatitis infections
+
+**(iv) You want to explore new hypotheses**
+
+<span style="color:darkred"> **Application**</span> 
+
+**Data Description**
+
+This dataset contains variables for the following information related to ice cream consumption.
+
+DATE: Time period (1-30)
+
+CONSUME: Ice cream consumption in pints per capita
+
+PRICE: Per pint price of ice cream in dollars
+
+INC: Weekly family income in dollars
+
+TEMP: Mean temperature in degrees F
+
+Suppose that our research question is “how much of the variance in ice cream consumption can be predicted by per pint price, weekly family income, mean temperature, and the interaction between per pint price and weekly family income?” 
+
+
+```{r}
+pricedata <- read.csv("price.csv")  # Reading the price.csv into R
+pricedata
+```
+```{r}
+dim(pricedata)
+```
+There exist 29 observation and 4 variable in the dataset
+
+```{r}
+str(pricedata)
+```
+
+```{r}
+summary(pricedata)
+```
+```{r}
+names(pricedata) <- tolower(names(pricedata))	# Conversion from uppercase to lowercase letters. This might help us to work easily because we will not have to press "shift" or "caps lock"
+```
+
+Now, let us look the scatter plot for dependent variable (consume) and predictors (income,temperature and price)
+```{r}
+library(ggplot2)
+p1<-ggplot(pricedata,aes(x=inc,y=consume))+geom_point(col="darkred")
+p2<-ggplot(pricedata,aes(x=temp,y=consume))+geom_point(col="darkred")
+p3<-ggplot(pricedata,aes(x=price,y=consume))+geom_point(col="darkred")
+library(gridExtra)
+grid.arrange(p1,p2,p3,nrow=1)
+
+```
+The scatter plot for income and consume shows that there may not be  relationship among these. Similarly, it is seen from the scatter plot for price and consume that there is no strong relationship between these. However, there is positive and strong relationship between temperature and consume because as the temperature increases, the ice cream consumption also rises up. Now, let us calculate the correlation coefficient 
+
+```{r}
+cor(pricedata)
+```
+The correlation coefficient shows that there is positive correlation between temperature and consume. 
+The correlation coefficient shows that if we assume that MLR model for price data is constructed, the model may not suffer from the multicollinearity and confounding because there is no strong relationship between the covariates.
+
+**Reminder:** High correlation between the predictors or independent variables implies the existence of multicollinearity or confounding factor in multiple linear regression model
+
+Let us construct multiple linear regression model by using the predictors such income and price 
+
+The reason why we use these predictors is that these predictors are not strongly correlated with the ice cream consumption according to the scatter plot and correlation coefficient but
+maybe these predictors have an interaction on ice cream consumption. To investigate this , let us conduct MLR analysis using income and price predictors.
+
+```{r}
+model1 <- lm(consume ~ price + inc ,data=pricedata)	# Building a linear model with only "price" and "inc" as covariates
+summary(model1)
+```
+
+The model is insignificant because the p value is 0.86 which is higher than 0.05. In addition, the coefficients are not significant, now let us add interaction term into the model
+
+```{r}
+fit2<-lm(consume~price*inc,data=pricedata)
+summary(fit2)
+```
+After adding interaction term, the price and income are significant predictors and also interaction effect is also significant. However, let us add the another covariate which is temperature into the model
+
+
+```{r}
+fit3<-lm(consume~price*inc + temp ,data=pricedata)
+summary(fit3)
+```
+After adding temperature, the model is significant. The interaction term is significant. Temperature and income are also significant. Let us check the existence of the multicollinearity
+
+```{r}
+vif(fit3)
+```
+All VIF values are higher than 10 so the model suffers from the multicollinearity. The reason why multicollinearity problem occurs is adding the interaction term. Hence, the predictors must be centered to mitigate **multicollinearity**
+
+To center a variable, simply subtract its mean from each data point and save the result into a new R variable
+```{r}
+price.c<-pricedata$price-mean(pricedata$price)
+inc.c<-pricedata$inc-mean(pricedata$inc)
+temp.c<-pricedata$temp-mean(pricedata$temp)
+pricedata<-cbind(pricedata,price.c,inc.c,temp.c)
+```
+
+
+```{r}
+fit4<-lm(consume~price.c*inc.c + temp.c ,data=pricedata)
+summary(fit4)
+```
+```{r}
+vif(fit4)
+```
+Now, there is no multicollinearity problem. The model output shows that although the main effect of price on ice cream consumption is not significant and similarly, the income does not have main effect on ice cream consumption, the interaction effect of price and income on ice cream consumption is significant. 
+
+Let us adding all two-factor interaction term into the model
+
+```{r}
+fit5<-lm(consume~price.c*inc.c + temp.c*inc.c + price.c*temp.c ,data=pricedata)
+summary(fit5)
+```
+When adding all two factor interaction, the model is insignificant.
+
+Now let us add all two factor interaction and three factor interaction.
+
+
+```{r}
+fit5<-lm(consume~price.c*inc.c * temp.c,data=pricedata)
+summary(fit5)
+```
+```{r}
+fit6<-lm(consume~price.c+inc.c + temp.c,data=pricedata)
+summary(fit6)
+```
+
+It can be concluded that though price and income have no main effect on ice cream consumption, they have interaction effect on response. In addition, adding interaction effect improve the predictivity of the model because R^2 adjusted increases. That is,
+78% of the variability on response is explained by the predictors and their interactions.
+

@@ -1,0 +1,379 @@
+---
+title: "Recitation 3 (STAT 412)"
+author: "Aydemir, P."
+date: "01.04.2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# PART 1: SUMMARY
+
+### <span style="color:darkred"> **What is the data cleaning? How to do data cleaning?**</span> 
+
+The key factor determining the success of a data science/analysis is the quality of the data that will be used for analysis. If the raw data used for analysis is incomplete or has outliers, variable names are uncertain, and more than one value is kept in a single column, in short, a dirty data set, it is not possible for your analysis results to reflect the truth. For this reason, the dataset must be cleaned before attempting any analysis.
+
+According to a survey among data scientists, a data scientist spends 80% of his time on data preparation phases such as data cleaning/data preprocessing. According to the estimates made by IBM in 2016, the cost of poor quality data to the American economy stands out as 3.1 trillion dollars annually.
+
+We now know that data cleaning is critical for a data science/analysis. So what is clean data? How to clear data? How do we know if the data is clean?
+
+To be able to say that the data is clean,
+
+-	It must have a certain structural form suitable for analysis,
+-	The data must be of good quality.
+
+<span style="color:red">**What is tidy data?**</span> 
+
+The methodology for how the data should be in a structured form was created in an article called “Tidy Data” published in 2014, by Hadley Wickham, a statistician and also the creator of the “tidyverse” package in the R software language.
+
+According to Wickham's definition, datasets that have a standardized link between structure (rows and columns) and meaning (variables and observations) are called clean data. According to this definition, clean datasets have 3 properties:
+
+(i)  Each column contains a variable.
+(ii) Each line contains one observation.
+(iii) Each observation unit forms a cell.
+
+<span style="color:red">**What is quality data?**</span> 
+
+Formatting the data in accordance with clean data principles is not enough to be ready for analysis. Some actions are required to control the quality of the data and to increase it when necessary.
+
+
+Quality data has 5 characteristic features:
+
+- **Validity:** Data points exist in the same and correct format everywhere they appear. This can also be called data integrity. 
+
+- **Accuracy:** As the name implies, this data quality characteristic means that information is correct.  For example, it may be appropriate to enter a person's eye color as blue, but it may not be correct.
+
+- **Completeness:** Data records are “full” and contain enough information to draw conclusions.
+
+- **Consistency:** Data has no contradictions in your databases. Two different values in the data set should be consistent with each other. For example, a client registered as married must not be 10 years old.
+
+- **Uniformity:** Values in the data set must be in the same unit. For example, the air temperature for two different cities should be Celsius or Fahrenheit.
+
+<span style="color:red">**The Procedure of Data Cleaning**</span> 
+
+**Step 1: Familiarize yourself with the data set**
+
+An important “pre-data cleaning” step is domain knowledge.  If you’re working on a project related to the sleep patterns of Potoos in the Amazon but have no idea what a Potoo actually is, chances are you aren’t going to have a good grasp on what your variables mean, which ones are important, or what values might need some serious cleaning.
+
+**Step 2: Remove duplicate or irrelevant observations**
+
+Remove unwanted observations from your dataset, including duplicate observations or irrelevant observations.
+
+**Step 3: Fix structural errors**
+
+Now, you will evaluate the data frame for structural errors. These include entry errors such as faulty data types, non-unique ID numbers, mislabeled variables, and string inconsistencies. 
+
+**Step 4: Check for data irregularities**
+
+Next, we’ll evaluate the dataset for irregularities, which consist of accuracy concerns like invalid values and outliers. these are two common pitfalls in messy data frames, but be aware of irregularities specific to your own data
+
+**Step 5: Decide how to deal with missing values**
+
+Explain later
+
+**Step 6. Validate your data**
+Data validation is the final data cleaning technique used to authenticate your data and confirm that it’s high quality, consistent, and properly formatted for downstream processes. 
+
+# PART 2: PERFORMING DATA CLEANING
+
+### `stringr()` Package
+
+Strings are not glamorous, high-profile components of R, but they do play a big role in many data cleaning and preparation tasks. The stringr package provide a cohesive set of functions designed to make working with strings as easy as possible.
+
+Now, we shall learn how to apply stringr:
+
+All functions in stringr start with `str_` and take a vector of strings as the first argument.
+
+```{r}
+library(stringr) # firstly load the package
+```
+
+
+```{r}
+x <- c("why", "video", "cross", "extra", "deal", "authority")
+str_length(x) ### shows the number of character of each element in the vector
+```
+
+```{r}
+str_c(x, collapse = ", ") #concatenate each component in the vectors via comma
+```
+
+```{r}
+str_c(x, collapse = "") #concatenate each component in the vectors 
+```
+
+```{r}
+str_detect(x,"i") ##tells you if there is any match to the pattern.
+```
+
+```{r}
+str_count(x, "a")  #counts the number of "a" in each component
+```
+
+
+```{r}
+sent<-str_c(x,collapse = " ") # concatenate all component via empty space 
+sent
+```
+
+```{r}
+name<-str_sub(sent,start=1,end = 16)  # extracts substrings
+name
+```
+
+```{r}
+str_subset(x,"e") #extracts the matching components.
+```
+
+```{r}
+str_locate(x,"e") #gives the position of the match
+```
+```{r}
+str_replace(x, "s", "S") #replaces the matches with new text.
+```
+
+```{r}
+str_replace_all(x,"t","T")
+
+```
+
+```{r}
+str_remove(x,"a")  ##remove the character "a" from each component 
+```
+
+```{r}
+str_remove_all(x,"s") 
+```
+
+```{r}
+str_dup(sent,2)
+```
+
+```{r}
+str_dup(sent,1:4)
+```
+
+```{r}
+str_dup(x,2)
+```
+
+```{r}
+lect<-" Statistical Data Analysis"  #creating object to put whitespace at the beginning of the object
+```
+
+
+```{r}
+trim.lec<-str_trim(lect,side="left")  #remove the whitespace
+trim.lec
+```
+
+```{r}
+#The idea of str_pad() is to take a string and pad it with leading or trailing characters to a specified total width
+trim.lec
+```
+
+```{r}
+str_count(trim.lec) #The length of the object is 25
+```
+
+in order to add two white spaces, which are at the beginning and end, respectively , `str_pad()` is applied
+
+```{r}
+str_pad(trim.lec,width=27,side="both")
+```
+
+Now, let us learn how to use `str_wrap()` function. `str_wrap()` provide wrap a string paragraph
+
+```{r}
+ebe.gümeci<-c("LanGıdıLanLan LanGıdıLanLan Samsak Döveci GümBüdü GümBam GümBam GümBam Ebe Gümeci")
+cat(str_wrap(ebe.gümeci, width =28))
+```
+
+**Case Transformation Function**
+
+```{r}
+str_to_upper(ebe.gümeci, locale = "en")  ## capitalize all characters 
+```
+
+```{r}
+str_to_lower(ebe.gümeci, locale = "en")  ## make all characters lower case
+
+```
+
+```{r}
+str_to_title(ebe.gümeci)  
+```
+
+```{r}
+str_to_sentence(ebe.gümeci)
+```
+
+### **Tidying Messy data**
+
+```{r}
+untidy<-read.csv("raw2.csv",header=FALSE,sep = ";")
+head(untidy)
+```
+It can be seen from the data that the first two line contains unnecessary information. Hence, we need to remove this line
+```{r}
+untidy<-read.csv("raw2.csv",sep = ";",skip=2)
+head(untidy)
+```
+The data structure shows that column names are dirty. There exist upper&lower case problem and have some unnecessary punctuation and insuitable column name. Hence, we firstly arrange column names of the data 
+
+```{r}
+colnames(untidy)
+```
+
+```{r}
+col1<-str_remove(colnames(untidy),"X..")
+col1
+```
+
+```{r}
+col2<-str_remove_all(col1,"\\.")
+col2
+```
+
+```{r}
+col3<-str_to_sentence(col2)
+col3
+```
+
+```{r}
+col3[c(1,5,9)]<-c("Date","Guest","Audience")
+col3
+```
+
+```{r}
+colnames(untidy)<-col3
+head(untidy)
+```
+```{r}
+dim(untidy)
+```
+
+After solving column name problem, let us control the class of each variable using `str()`
+
+```{r}
+str(untidy)
+```
+
+**The problems are listed below:**
+
+1) Guest has wrong class
+
+2) Date is wrongly considered as categorical variable
+
+3) Latitude & longitude are seen as categorical variable instead of numerical variable
+
+Now, let us correct these mistakes:
+
+
+- Guest is seen as integer but it is actualy categorical variable because there is no mathematical meaning between "0" and "1"
+```{r}
+untidy$Guest<-as.factor(untidy$Guest)
+```
+
+- Date is seen as factor it is wrong class. Now, let us change the class of date
+
+
+The dates in R should be in Date or POSIXct class. However, it is factor in our dataset. To transform tarih object, we will consider dmy function which transforms dates stored in character and numeric vectors to Date or POSIXct objects. 
+
+```{r}
+library(lubridate)
+library(dplyr)
+untidy2<-untidy %>% mutate(Date=dmy(Date))
+head(untidy2)
+```
+- Although latitude and longitude are numerical variables, the class of them is seen as categorical variable. To change the class of these variables as numerical factor, we use `as.numeric()` function. 
+
+However, we cannot apply this function directly because the decimal point is "comma" instead of "dots". Therefore, in order to change the class of these variables, let us firstly transform the comma sign with dots in the sure column using `gsub()` function
+
+`gsub()` function replaces all matches of a string, if the parameter is a string vector, returns a string vector of the same length and with the same attributes. You can use str_replace for the same purpose (In order to use str_replace function, the class of vector must be character)
+
+```{r}
+untidy2$Latitude<-gsub(",", ".",untidy2$Latitude)
+head(untidy2$Latitude)
+```
+
+```{r}
+untidy2$Longitude<-gsub(",", ".",untidy2$Longitude)
+head(untidy2$Longitude)
+```
+
+Now, we can apply `as.numeric()` function
+
+```{r}
+untidy2$Longitude<-as.numeric(untidy2$Longitude)
+untidy2$Latitude<-as.numeric(untidy2$Latitude)
+```
+
+```{r}
+str(untidy2)
+```
+After fixing the class of some variables, let us look the descriptive statistics of the data 
+
+```{r}
+summary(untidy2)
+```
+As it is seen from descriptive statistics, audience variable gives the number of audience in the play so it cannot be "negative". Hence, it is wrongly assigned so let us change "-72" as "72" 
+
+```{r}
+untidy2[untidy2$Audience==-72,]$Audience<-72
+```
+```{r}
+summary(untidy2)
+
+```
+Also, Play_type, Play_category  variables have more level than expected. Let us fix this problem.
+Let us start with the Play_type, there is whitespace problem in some values so firstly handle this
+```{r}
+#untidy2$Play_type=str_trim(untidy2$Play_type,side="left")
+summary(untidy2)
+```
+```{r}
+untidy3 <- untidy2 %>% mutate(Play_type = str_to_lower(Play_type), Play_type=str_trim(Play_type,side="left"))
+untidy3$Play_type<-as.factor(untidy3$Play_type)
+summary(untidy3$Play_type)
+```
+Now, let us look Play_category, we use `count()` function to see how many observations there are in each level
+```{r}
+untidy3 %>% count(Play_category)
+```
+It actually have 3 levels but it seems more than 3 because of the use of different characters such as "u" and "ü" , "s" and "ş". 
+Let us firstly fix this, then we make all levels lower case
+
+```{r}
+untidy3 <- untidy3 %>% mutate(Play_category = str_replace(Play_category,"muzikal","Müzikal"),
+                              Play_category = str_replace(Play_category,"s","ş"), 
+                              Play_category =str_to_sentence(Play_category, locale = "en")) 
+
+untidy3$Play_category<-as.factor(untidy3$Play_category)
+untidy3 %>%count(Play_category)
+```
+
+```{r}
+summary(untidy3)
+```
+```{r}
+untidy3<-untidy3 %>% mutate(Play_name=str_to_sentence(Play_name), 
+                            Theater_name=str_to_sentence(Theater_name), 
+                            Theater_name=str_replace(Theater_name, "ReŞat","Reşat"))
+untidy3$Play_name<-as.factor(untidy3$Play_name)
+untidy3$Theater_name<-as.factor(untidy3$Theater_name)
+
+summary(untidy3)
+```
+```{r}
+untidy3$Play_name
+```
+
+```{r}
+untidy3 %>% mutate(Play_name=str_trim(Play_name,side="left"))
+untidy3$Play_name
+```
+
+
+
+

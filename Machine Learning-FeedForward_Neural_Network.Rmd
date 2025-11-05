@@ -1,0 +1,526 @@
+---
+title: "Recitation 11"
+author: "STAT 412"
+date: "3 May 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# Summary
+
+<span style="color:darkred"> ** **</span>
+
+<span style="color:darkred"> **Supervised Learning**</span>
+
+Supervised learning is where you have input variables (x) and an output variable (Y) and you use an algorithm to learn the mapping function from the input to the output.
+
+$$
+Y = f(X)
+$$
+The goal is to approximate the mapping function so well that when you have new input data (x) that you can predict the output variables (Y) for that data.
+
+It is called supervised learning because the process of an algorithm learning from the training dataset can be thought of as a teacher supervising the learning process. We know the correct answers, the algorithm iteratively makes predictions on the training data and is corrected by the teacher. Learning stops when the algorithm achieves an acceptable level of performance.
+
+span style="color:red"> **Supervised and Unsupervised Learning With a Real Life Example**</span>
+
+Suppose you had a basket and it is fulled with some different kinds of fruits, your task is to arrange them as groups.
+For understanding let me clear the names of the fruits in our basket.We have four types of fruits. They are: apple, banana, grape and cherry.
+
+**In Supervised Learning**
+	
+You already learn from your previous work about the physical characters of fruits. So arranging  the same type of fruits at one place is easy now. Your previous work is called as training data in data mining.
+So you already learn the things from your train data, this is because of response variable.
+Response variable mean just a decision variable.
+You can observe response variable below (FRUIT NAME) .
+
+| SIZE   |      COLOR      |  SHAPE                                     | FRUIT NAME |
+|----------|:-------------:|:------------------------------------------:|-----------:|
+| Big      |  Red          | Rounded shape with a depression at the top | Apple      |
+| Small    |    Red        |   Heart-shaped to nearly globular          | Cherry     |
+| Big      | Green         |    Long curving cylinder                   | Banana     |
+| Small    |  Green        |     Round to oval,Bunch shape Cylindrical  |  Grape     |
+
+Suppose you have  taken an new fruit from the basket then you will see the size , color and shape of that particular fruit.
+If  size  is Big , color is Red , shape is rounded shape with a depression at the top, you will conform the fruit name as apple and you will put in apple group.
+Likewise for other fruits also.
+Job of grouping fruits was done and happy ending.
+You can observe in the table that  a column was labeled as “FRUIT NAME” this is called as response variable.
+If you learn the thing before from training data and then applying that knowledge to the test data(for new fruit), This type of learning is called as Supervised Learning.
+Classification come under Supervised learning.
+
+**In unsupervised Learning**
+
+Suppose you had a basket and it is fulled with some different types fruits, your task is to arrange them as groups.This time you don’t know any thing about that fruits, honestly saying this is the first time you have seen them so how will you arrange them. What will you do first??? 
+
+You will take a fruit and you will arrange them by considering physical character of that particular fruit. suppose you have considered color. Then you will arrange them on considering base condition as color. Then the groups will be some thing like this.
+
+- RED COLOR GROUP: apples & cherry fruits.
+	
+- GREEN COLOR GROUP: bananas & grapes.
+
+- so now you will take another physical character such as size .
+
+- RED COLOR AND BIG SIZE: apple.
+
+- RED COLOR AND SMALL SIZE: cherry fruits.
+
+- GREEN COLOR AND BIG SIZE: bananas.
+
+- GREEN COLOR AND SMALL SIZE: grapes.
+
+job done happy ending.Here you didn’t know learn any thing before ,means no train data and no response variable.This type of learning is know unsupervised learning.
+
+<span style="color:darkred"> **Artificial Neural Networks**</span>
+
+Artificial neural networks (ANNs) describe a specific class of machine learning algorithms designed to acquire their own knowledge by extracting useful patterns from data. ANNs are function approximators, mapping inputs to outputs, and are composed of many interconnected computational units, called neurons. Each individual neuron possesses little intrinsic approximation capability; however, when many neurons function cohesively together, their combined effects show remarkable learning performance. 
+
+
+<span style="color:red">**The Architecture of Feed Forward Neural Network**</span>
+
+[An example of Feed Forward Neural Network with one hidden layer](https://learnopencv.com/wp-content/uploads/2017/10/mlp-diagram.jpg)
+
+Briefly, each neuron receives a multiplied version of inputs and random weights which is then added with static bias value (unique to each neuron layer), this is then passed to an appropriate activation function which decides the final value to be given out of the neuron. There are various activation functions available as per the nature of input values. Once the output is generated from the final neural net layer, loss function (input vs output)is calculated and backpropagation is performed where the weights are adjusted to make the loss minimum. Finding optimal values of weights is what the overall operation is focusing around.
+
+Please refer to the following for better understanding :
+
+- **Weights** are numeric values which are multiplied with inputs. In backpropagation, they are modified to reduce the loss. In simple words, weights are machine learnt values from Neural Networks. They self-adjust depending on the difference between predicted outputs vs training inputs.
+
+- **Activation Function** is a mathematical formula which helps the neuron to switch ON/OFF.
+
+- **Input layer** represents dimensions of the input vector.
+
+- **Hidden layer** represents the intermediary nodes that divide the input space into regions with (soft) boundaries. It takes in a set of weighted input and produces output through an activation function.
+
+- **Output layer** represents the output of the neural network.
+
+# Conducting Regression and Classification Task  using Artificial Neural Network
+
+<span style="color:darkred"> **Artificial Neural Network for Regression Task**</span>
+
+Regression refers to predictive modeling problems that involve predicting a numeric value given an input.
+
+**Data Description**
+
+Abstract: Concrete is the most important material in civil engineering. The concrete compressive strength is a highly nonlinear function of age and ingredients.
+
+For regression task, we will use concrete data set from UCIs Machine Learning Repository. This data set contains 1030 observations and 9 variables. These variables are 
+
+- cement : Cement  (kg in a m3 mixture)
+
+- slag : Blast Furnace Slag  (kg in a m3 mixture) 
+
+- ash : Fly Ash (kg in a m3 mixture) 
+
+-water : Water (kg in a m3 mixture) 
+
+- superplast : Superplasticizer (kg in a m3 mixture) 
+
+- coarseagg : Coarse Aggregate (kg in a m3 mixture)
+
+- fineagg : Fine Aggregate (kg in a m3 mixture) 
+
+- Age :  Day (1~365) 
+
+- strength : Concrete compressive strength  
+
+To begin we download the data from UCI.
+
+
+```{r}
+link = "https://raw.githubusercontent.com/stedy/Machine-Learning-with-R-datasets/master/concrete.csv"
+data = read.csv(link,sep=",",header = TRUE)
+head(data)
+```
+Let us firstly look the descriptive statistics of the concrete data to gain insight about  concrete data set.
+```{r}
+summary(data)
+```
+
+It is seen that all variables are quantitative in the data so to check whether there is relationship between the features, let us look the scatter plot matrix for the variables in the concrete data set.
+
+```{r}
+library(psych)
+pairs.panels(data)
+```
+It can be inferred that strength of material seems to have a moderate relation with only the cement variable.
+
+Before constructing regression ANN, we firstly scale each feature to fall in the [0,1] interval, then we divide concrete data into test and train set.
+
+```{r}
+# Scale the Data
+scale01 <- function(x){
+  (x - min(x)) / (max(x) - min(x))
+}
+
+library(tidyverse)
+data.scale <- data %>%  mutate_all(scale01)
+```
+
+To split the data into train and test set, we apply validation set approach. For this, `createDataPartition()`
+function in `caret` package is utilized.
+
+```{r}
+library(caret)
+set.seed(412) # setting seed to generate a reproducible random sampling
+# creating training data as 75% of the dataset
+random_sample <- createDataPartition(data.scale$strength, p = 0.75, list = FALSE)
+# generating training dataset from the random_sample
+concrete_train  <- data.scale[random_sample, ]
+# generating testing dataset from rows which are not included in random_sample
+concrete_test <- data.scale[-random_sample, ]
+```
+
+**Firstly**, let us  construct a 1-hidden layer ANN with 1 neuron, the simplest of all neural networks.
+
+We use `neuralnet()` function in `neuralnet` package to build a multilayer feedforward neural network (MLP) for modelling the relationship between the ingredients used in concrete and the finished product.This is a model of a single hidden node by default.
+
+```{r}
+#install.packages("neuralnet")
+library(neuralnet)
+set.seed(12) # to guarantee repeatable results
+concrete_model<-neuralnet(formula = strength ~ cement + slag +
+                              ash + water + superplastic + 
+                              coarseagg + fineagg + age,
+                            data = concrete_train)
+```
+The concrete_model is a list containing all parameters of the regression ANN as well as the results of the neural network on the test data set. To view a diagram of the Yacht_NN1 use the plot() function.
+
+```{r}
+plot(concrete_model, rep = 'best')
+
+```
+
+Above is displayed a simple model of ann with a single hidden node.The weight between each input node and the hidden node can be interpreted as a regression coefficient. Which makes it very similar to multiple regression model algorithm.
+
+This plot shows the weights learned by the concrete_model neural network, and displays the number of iterations before convergence, as well as the SSE of the training data set. 
+
+This SSE is the error associated with the training data set. A superior metric for estimating the generalization capability of the ANN would be the SSE of the test data set. 
+
+Recall, the test data set contains observations not used to train concrete_model. To calculate the test error, we first must run our test observations through the concrete_model. This is accomplished with the `neuralnet` package `compute()` function, which takes as its first input the desired neural network object created by the neuralnet() function, and the second argument the test data set feature (independent variable(s)) values.
+
+**A.** Make predictions using train set and calculate manually SSE
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results<-compute(concrete_model, concrete_train[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength<-model_results$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.1.train<-sum((concrete_train$strength - predicted_strength)^2)/2
+SSE.1.train
+```
+
+**B.** Make predictions using test set and calculate manually SSE
+
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results2<-compute(concrete_model, concrete_test[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength2<-model_results2$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.1.test<-sum((concrete_test$strength - predicted_strength2)^2)/2
+SSE.1.test
+```
+Once we have the ANN estimated response we can compute the test SSE. Comparing the test error of 1.852093 to the training error of 5.1005 we see that in our case our test error is smaller than our training error.
+
+**Regression Hyperparameters**
+
+We have constructed the most basic of regression ANNs without modifying any of the default hyperparameters associated with the `neuralnet()` function. We should try and improve the network by modifying its basic structure and hyperparameter modification. 
+
+- To begin we will add depth to the hidden layer of the network, 
+
+- then we will change the activation function from the logistic to the Rectified Linear Unit (ReLU) to determine if these modifications can improve the test data set SSE. 
+
+**Note :** When using the tanh activation function, we first must rescale the data from [0,1] to [-1,1] using the rescale package. For the purposes of this exercise we will use the same random seed for reproducible results, generally this is not a best practice.
+
+
+```{r}
+# 2-Hidden Layers, Layer-1 3-neurons, Layer-2, 2-neuron, logistic activation
+# function
+set.seed(12)
+concrete_model2<-neuralnet(formula = strength ~ cement + slag +
+                              ash + water + superplastic + 
+                              coarseagg + fineagg + age,
+                       data = concrete_train, 
+                       hidden = c(3, 2), 
+                       act.fct = "logistic")
+```
+
+```{r}
+plot(concrete_model2,rep="best")
+```
+
+**A.** Make predictions using train set and calculate manually SSE
+
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results3<-compute(concrete_model2, concrete_train[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength3<-model_results3$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.2.train<-sum((concrete_train$strength - predicted_strength3)^2)/2
+SSE.2.train
+
+```
+
+**B.** Make predictions using test set and calculate manually SSE
+
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results4<-compute(concrete_model2, concrete_test[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength4<-model_results4$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.2.test<-sum((concrete_test$strength - predicted_strength4)^2)/2
+SSE.2.test
+```
+
+
+
+
+```{r}
+# 2-Hidden Layers, Layer-1 3-neurons, Layer-2, 2-neuron, logistic activation, learning rate=0.1
+# function
+set.seed(12)
+concrete_model3<-neuralnet(formula = strength ~ cement + slag +
+                              ash + water + superplastic + 
+                              coarseagg + fineagg + age,
+                       data = concrete_train, 
+                       hidden = c(3, 2), 
+                       learningrate=0.1,
+                       act.fct = "logistic")
+```
+
+```{r}
+plot(concrete_model3,rep="best")
+```
+
+**A.** Make predictions using train set and calculate manually SSE
+
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results5<-compute(concrete_model3, concrete_train[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength5<-model_results5$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.3.train<-sum((concrete_train$strength - predicted_strength5)^2)/2
+SSE.3.train
+```
+
+**B.** Make predictions using test set and calculate manually SSE
+
+```{r}
+# Make predictions using the model trained by neuralnet function 
+model_results6<-compute(concrete_model3, concrete_test[1:8])
+
+# display the predicted scores of the target variable
+predicted_strength6<-model_results6$net.result  
+```
+
+```{r}
+## calculating the SSE
+SSE.3.test<-sum((concrete_test$strength - predicted_strength6)^2)/2
+SSE.3.test
+```
+
+```{r}
+set.seed(12)
+concrete_model4<-neuralnet(formula = strength ~ cement + slag +
+                              ash + water + superplastic + 
+                              coarseagg + fineagg + age,
+                       data = concrete_train, 
+                       hidden = c(4, 2), 
+                       learningrate=0.01,
+                       act.fct = "logistic")
+```
+
+```{r}
+plot(concrete_model4,rep="best")
+```
+
+```{r}
+model_results7<-compute(concrete_model4, concrete_train[1:8])
+predicted_strength7<-model_results7$net.result  
+SSE.4.train<-sum((concrete_train$strength - predicted_strength7)^2)/2
+SSE.4.train
+```
+
+```{r}
+model_results8<-compute(concrete_model3, concrete_test[1:8])
+# display the predicted scores of the target variable
+predicted_strength8<-model_results8$net.result 
+SSE.4.test<-sum((concrete_test$strength - predicted_strength8)^2)/2
+SSE.4.test
+```
+
+
+```{r}
+# Bar plot of results
+Regression_NN_Errors <- tibble(Network = rep(c("NN1", "NN2", "NN3","NN4"), each = 2), 
+                               DataSet = rep(c("Train", "Test"), time = 4), 
+                               SSE = c(SSE.1.train, SSE.1.test, 
+                                       SSE.2.train, SSE.2.test, 
+                                       SSE.3.train, SSE.3.test,
+                                       SSE.4.train, SSE.4.test))
+
+Regression_NN_Errors %>% 
+  ggplot(aes(Network, SSE, fill = DataSet)) + 
+  geom_col(position = "dodge") + 
+  ggtitle("Regression ANN's SSE")
+
+```
+
+
+<span style="color:darkred"> **Artificial Neural Network for Classification Task**</span>
+
+Classification refers to predictive modeling problems that involve predicting a class label or probability of class labels for a given input.
+For classification task , we use the creditset data set. The data set contains 2000 clients information
+
+The dataset contains information on different clients who received a loan at least 10 years ago. The variables income (yearly), age, loan (size in euros) and LTI (the loan to yearly income ratio) are available. Our goal is to devise a model which predicts, based on the input variables LTI and age, whether or not a default will occur within 10 years.
+
+```{r}
+credit <- read.csv("creditset.csv")
+head(credit)
+```
+```{r}
+str(credit)
+```
+The class of default10yr is wrong. Let us save it as factor
+
+```{r}
+credit$default10yr<-as.factor(credit$default10yr)
+```
+
+Let us look the descriptive statistics of the data
+
+```{r}
+summary(credit)
+```
+
+The number of clients whose default will occur within 10 years 283. 
+The number of clients whose default will not occur within 10 years 1717. Now let us look the relationship between the variables for this, `ggpairs` function is applied
+
+```{r}
+library(GGally)
+ggpairs(credit, title = "The relationship between the variables of Credit Data Set")
+
+```
+It can be said that age, loan and LTI have an effect on default10years. In addition, there is a high correlation between loan and LTI. 
+
+In neural network classification, the response should be integer or numeric. Hence, we change the class of response as integer
+```{r}
+credit$default10yr<-as.integer(as.character(credit$default10yr))
+```
+
+
+Before conducting classsification task, let us firstly scale the numerical variables and then split the data into train and set
+
+```{r}
+scale01 <- function(x){
+  (x - min(x)) / (max(x) - min(x))
+}
+
+credit <- credit %>%
+  mutate(income = scale01(income), 
+         age = scale01(age), 
+         loan = scale01(loan), 
+         LTI = scale01(LTI))
+
+summary(credit)
+```
+
+```{r}
+library(caret)
+set.seed(412) # setting seed to generate a reproducible random sampling
+# creating training data as 80% of the dataset
+random_sample <- createDataPartition(credit$default10yr, p = 0.8, list = FALSE)
+# generating training dataset from the random_sample
+credit_train  <- credit[random_sample, ]
+# generating testing dataset from rows which are not included in random_sample
+credit_test <- credit[-random_sample, ]
+```
+
+
+**Firstly,** we construct a 1-hidden layer ANN with 1 neuron. The neuralnet package defaults to random initial weight values, for reproducibility we set a seed and construct the network. 
+
+We have added three additional arguments for the classification ANN using the neuralnet package, linear.output, err.fct, and likelihood. Setting the linear.output to FALSE and the err.fct to “ce” indicates that we are performing a classification, and forces the model to output what we may interpret as a probability of each observation belonging to Survival class 1. For classification ANN the cross-entropy error metric is more appropriate than the SSE used in regression ANNs. The likelihood argument set to TRUE indicates to neuralnet that we would like to see the AIC and BIC metrics.
+
+```{r}
+set.seed(123)
+creditnet <- neuralnet(default10yr ~  age +loan ,act.fct = "logistic", data=credit_train, linear.output = FALSE,    err.fct = 'ce', likelihood = TRUE)
+
+```
+
+The Hab_NN1 is a list containing all parameters of the classification ANN as well as the results of the neural network on the test data set. To view a diagram of the Hab_NN1 use the plot() function.
+
+
+```{r}
+plot(creditnet,rep="best")
+```
+The error displayed in this plot is the cross-entropy error, which is a measure of the differences between the predicted and observed output for each of the observations in the credit data set. To view the creditnet AIC, BIC, and error metrics run the following.
+
+```{r}
+Train_Error <- creditnet$result.matrix[1,1]
+paste("CE Error: ", round(Train_Error, 3))
+```
+
+```{r}
+AIC <- creditnet$result.matrix[4,1]
+paste("AIC: ", round(AIC,3))
+```
+
+```{r}
+BIC <- creditnet$result.matrix[5,1]
+paste("BIC: ", round(BIC, 3))
+```
+
+```{r}
+test_predict <- ifelse(predict(creditnet, type = "response",newdata = credit_test[,3:4]) > 0.1, 1,0)
+head(test_predict)
+```
+
+```{r}
+library(caret)
+t1<- confusionMatrix(factor(test_predict),factor(credit_test$default10yr ))
+t1
+```
+
+**Matthews correlation coefficient (MCC) for unbalanced data**
+
+```{r}
+mcc<-(272*53-3*72)/((3+53)*(272+72)*(272+3)*(72+53))
+mcc
+```
+
+**Classification Hyperparameters**
+
+Classification ANNs within the neuralnet package require the use of the ce error. This forces us into using the default act.fun hyperparameter value. As a result we will only change the structure of the classification ANNs using the hidden function setting.
+
+```{r}
+#set.seed(123)
+# 2-Hidden Layers, Layer-1 2-neurons, Layer-2, 1-neuron
+#creditnet2 <- neuralnet(default10yr ~  age +loan , data=credit_train,act.fct = "logistic", linear.output = FALSE,    #err.fct = 'ce', likelihood = TRUE , hidden=c(1,1))
+```
+
+
+

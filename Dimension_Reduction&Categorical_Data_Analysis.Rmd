@@ -1,0 +1,624 @@
+---
+title: "Recitation 8"
+author: "STAT 412"
+date: "12 May 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# 1. Dimension Reduction
+
+Dimensionality reduction refers to techniques for reducing the number of input variables in training data.
+
+When we deal with real problems and real data we often deal with high dimensional data that can go up to millions.
+In original high dimensional structure, data represents itself. Although, sometimes we need to reduce its dimensionality.
+We need to reduce the dimensionality that needs to associate with visualizations. Although, that is not always the case.
+
+
+The various methods used for dimensionality reduction include: Principal Component Analysis, Random Forest, Independent Component Analysis [ICA], Low Variance Filter, etc.
+
+<span style="color:darkred">**Principle Component Analysis**</span>
+
+Principal components analysis, often abbreviated PCA, is an unsupervised machine learning technique that seeks to find principal components – linear combinations of the original predictors – that explain a large portion of the variation in a dataset.
+
+The goal of PCA is to explain most of the variability in a dataset with fewer variables than the original dataset.
+
+<span style="color:red">**Steps for PCA**</span>
+
+- Standardize your data set.
+
+- Calculate the covariance matrix.
+
+- Find the eigen vector and eigenvalues of the covariance matrix. An eigen vector is a direction 
+and an eigenvalue is a number that indicates how much variance is in the data in that direction.
+
+- Sort the eigen vectors according to their eigenvalues in decreasing order.
+
+- Choose first k eigen vectors and that will be the new k dimensions.
+
+- Transform the original n dimensional data points into k dimensions.
+
+
+**Advantages :**
+
+- It removes correlated features.
+
+- Improves model efficiency.
+
+- Reduces overfitting.
+
+- Improves Visualization.
+
+**Disadvantages :**
+
+- PCA is a linear algorithm and it won’t work very well for polynomial or other complex functions. We can some how use kernel PCA for such data.
+
+- After PCA we may loose lot of information if we won’t choose the right number of dimensions to get eliminated.
+
+- less interpretability, since the original features transforms to principal components which are not as readable as original features.
+
+- It preserves global shapes rather than local shapes.
+
+
+PCA can be used for several purposes and one are that used is regression which is called principal component regression (PCR). PCR is often used when multicollinearity exists between predictors in a dataset..
+
+## <span style="color:darkred">**Principle Component Regression**</span>
+
+Principal components regression (PCR) is a regression technique based on principal component analysis (PCA).
+
+The basic idea behind PCR is to calculate the principal components and then use some of these components as predictors in a linear regression model fitted using the typical least squares procedure.
+
+As you can easily notice, the core idea of PCR is very closely related to the one underlying PCA and the “trick” is very similar. In some cases a small number of principal components are enough to explain the vast majority of the variability in the data. For instance, say you have a dataset of 50 variables that you would like to use to predict a single variable. By using PCR you might found out that 4 or 5 principal components are enough to explain 90% of the variance of your data. In this case, you might be better off running PCR on with these 5 components instead of running a linear model on all the 50 variables.
+
+
+Some of the most notable advantages of performing PCR are the following:
+
+- Dimensionality reduction
+
+- Avoidance of multicollinearity between predictors
+
+- Overfitting mitigation
+
+<span style="color:blue">**Performing PCA in R: Step-by-Step**</span>
+
+**Step 1: Load the Data**
+
+We will use the USArrests dataset built into R, which contains the number of arrests per 100,000 residents in each U.S. state in 1973 for Murder, Assault, and Rape.
+
+It also includes the percentage of the population in each state living in urban areas, UrbanPop.
+
+```{r}
+library(tidyverse)
+#load data
+data("USArrests")
+
+#view first six rows of data
+head(USArrests)
+```
+
+**Step 2: Calculate the Principal Components**
+
+After loading the data, we can use the R built-in function `prcomp()` to calculate the principal components of the dataset.
+
+Be sure to specify **scale = TRUE** so that each of the variables in the dataset are scaled to have a mean of 0 and a standard deviation of 1 before calculating the principal components.
+
+```{r}
+#calculate principal components
+results <- prcomp(USArrests, scale = TRUE)
+summary(results)
+```
+
+The summary function on the result object gives us standard deviation, proportion of variance explained by each principal component, and the cumulative proportion of variance explained.
+
+In order to find the eigen values, we use `sdev`. Now let us find the eigen values
+
+```{r}
+results$sdev
+```
+
+In order to calculate the eigen vectors, `rotation` is used. Now let us calculate eigen vectors
+```{r}
+#reverse the signs
+results$rotation <- -1*results$rotation
+#display principal components
+results$rotation
+```
+
+We can see that the first principal component (PC1) has high values for Murder, Assault, and Rape which indicates that this principal component describes the most variation in these variables.
+
+We can also see that the second principal component (PC2) has a high value for UrbanPop, which indicates that this principle component places most of its emphasis on urban population.
+
+Note that the principal components scores for each state are stored in results$x. We will also multiply these scores by -1 to reverse the signs:
+
+```{r}
+#reverse the signs of the scores
+results$x <- -1*results$x
+
+#display the first six scores
+head(results$x)
+```
+
+
+**Step 3: Visualize the Results with a Biplot**
+
+Next, we can create a biplot – a plot that projects each of the observations in the dataset onto a scatterplot that uses the first and second principal components as the axes:
+
+Note that scale = 0 ensures that the arrows in the plot are scaled to represent the loadings.
+
+```{r fig.width=12, fig.height=8}
+biplot(results, scale = 0)
+```
+
+From the plot we can see each of the 50 states represented in a simple two-dimensional space.
+
+The states that are close to each other on the plot have similar data patterns in regards to the variables in the original dataset.
+
+We can also see that the certain states are more highly associated with certain crimes than others. For example, Georgia is the state closest to the variable Murder in the plot.
+
+
+**Step 4: Find Variance Explained by Each Principal Component**
+
+We can use the following code to calculate the total variance in the original dataset explained by each principal component:
+
+```{r}
+#calculate total variance explained by each principal component
+results$sdev^2 / sum(results$sdev^2)
+```
+
+or you can look the  proportion of variance using `summary()` function
+
+```{r}
+summary(results)
+```
+
+From the results we can observe the following:
+
+- The first principal component explains 62% of the total variance in the dataset.
+
+- The second principal component explains 24.7% of the total variance in the dataset.
+
+- The third principal component explains 8.9% of the total variance in the dataset.
+
+- The fourth principal component explains 4.3% of the total variance in the dataset.
+
+Thus, the first two principal components explain a majority of the total variance in the data.
+
+This is a good sign because the previous biplot projected each of the observations from the original data onto a scatterplot that only took into account the first two principal components.
+
+Thus, it’s valid to look at patterns in the biplot to identify states that are similar to each other.
+
+We can also create a scree plot – a plot that displays the total variance explained by each principal component – to visualize the results of PCA:
+
+```{r}
+#install.packages("factoextra")
+library(factoextra)
+fviz_eig(results,ncp = 4)
+```
+
+
+
+
+As you see, 2 component OK. When we look at the summary output, we see that first 2 components explain  86.75% of the variability which is acceptable. Now, let’s extract first 2 components and continue our analysis with them.
+
+```{r}
+pca<-results$x[,1:2]
+#I write index numbers for column part
+head(pca)
+```
+
+**Note:** We would like to be sure that our components should be orthogonal. In other words, they must be linearly independent. To check this, draw the correlation plot of the pca’s.
+
+```{r}
+res1 <- cor(pca, method="pearson")
+res1
+corrplot::corrplot(res1, method= "color", order = "hclust", tl.pos = 'n')
+
+```
+
+<span style="color:blue">**Performing PCR in R: Step-by-Step**</span>
+
+When the predictor variables are highly correlated then multicollinearity can become a problem. This can cause the coefficient estimates of the model to be unreliable and have high variance.
+
+One way to avoid this problem is to instead use principal components regression, which finds M linear combinations (known as “principal components”) of the original p predictors and then uses least squares to fit a linear regression model using the principal components as predictors.
+
+Now, let us conduct principal components regression in step-by-step
+
+**Step 1: Load Necessary Packages**
+
+The easiest way to perform principal components regression in R is by using functions from the `pls` package.
+
+```{r}
+#install.packages("pls")
+library(pls)
+```
+
+**Step 2: Fit PCR Model**
+
+For this example, we’ll use the built-in R dataset called mtcars which contains data about various types of cars:
+
+```{r}
+#view first six rows of mtcars dataset
+head(mtcars)
+
+```
+For this example we’ll fit a principal components regression (PCR) model using hp as the response variable and the following variables as the predictor variables:
+
+- mpg
+
+- disp
+
+- drat
+
+- wt
+
+- qsec
+
+The following code shows how to fit the PCR model to this data. Note the following arguments:
+
+**scale=TRUE:** This tells R that each of the predictor variables should be scaled to have a mean of 0 and a standard deviation of 1. This ensures that no predictor variable is overly influential in the model if it happens to be measured in different units.
+
+**validation=”CV”:** This tells R to use k-fold cross-validation to evaluate the performance of the model. Note that this uses k=10 folds by default. 
+
+```{r}
+#make this example reproducible
+set.seed(1)
+
+#fit PCR model
+model <- pcr(hp~mpg+disp+drat+wt+qsec, data=mtcars, scale=TRUE, validation="CV")
+```
+
+**Step 3: Choose the Number of Principal Components**
+
+Once we’ve fit the model, we need to determine the number of principal components worth keeping.
+
+The way to do so is by looking at the test root mean squared error (test RMSE) calculated by the k-fold cross-validation:
+
+```{r}
+#view summary of model fitting
+summary(model)
+```
+
+There are two tables of interest in the output:
+
+**1. VALIDATION: RMSEP**
+
+This table tells us the test RMSE calculated by the k-fold cross validation. We can see the following:
+
+- If we only use the intercept term in the model, the test RMSE is 69.66.
+
+- If we add in the first principal component, the test RMSE drops to 44.56.
+
+- If we add in the second principal component, the test RMSE drops to 35.64.
+
+We can see that adding additional principal components actually leads to an increase in test RMSE. Thus, it appears that it would be optimal to only use two principal components in the final model.
+
+**2. TRAINING: % variance explained**
+
+This table tells us the percentage of the variance in the response variable explained by the principal components. We can see the following:
+
+- By using just the first principal component, we can explain 69.83% of the variation in the response variable.
+
+- By adding in the second principal component, we can explain 89.35% of the variation in the response variable.
+
+Note that we’ll always be able to explain more variance by using more principal components, but we can see that adding in more than two principal components doesn’t actually increase the percentage of explained variance by much.
+
+We can also visualize the test RMSE (along with the test MSE and R-squared) based on the number of principal components by using the `validationplot()` function. 
+
+```{r}
+#visualize cross-validation plots
+par(mfrow=c(1,3))
+validationplot(model)
+validationplot(model, val.type="MSEP")
+validationplot(model, val.type="R2")
+```
+
+In each plot we can see that the model fit improves by adding in two principal components, yet it tends to get worse when we add more principal components.
+
+Thus, the optimal model includes just the first two principal components.
+
+**Step 4: Use the Final Model to Make Predictions**
+
+We can use the final PCR model with two principal components to make predictions on new observations.
+
+The following code shows how to split the original dataset into a training and testing set and use the PCR model with two principal components to make predictions on the testing set.
+
+```{r}
+#define training and testing sets
+library(caret)
+set.seed(123)
+random_sample <- createDataPartition(mtcars$hp, p = 0.8, list = FALSE)
+# generating training dataset from the random_sample
+train<- mtcars[random_sample, ]
+# generating testing dataset from rows which are not included in random_sample
+test <- mtcars[-random_sample, ]
+test.x<-test[,c("mpg", "disp", "drat", "wt", "qsec")]
+y_test<-test[,c("hp")]
+    
+#use model to make predictions on a test set
+model <- pcr(hp~mpg+disp+drat+wt+qsec, data=train, scale=TRUE, validation="CV")
+pcr_pred <- predict(model, test.x, ncomp=2)
+
+#calculate RMSE
+sqrt(mean((pcr_pred - y_test)^2))
+
+```
+
+We can see that the test RMSE turns out to be 8.31. This is the average deviation between the predicted value for hp and the observed value for hp for the observations in the testing set.
+
+
+# 2. Categorical Data Analysis
+
+Categorical variables represent types of data which may be divided into groups. Examples of categorical variables are race, sex, age group, and educational level. While the latter two variables may also be considered in a numerical manner by using exact values for age and highest grade completed, it is often more informative to categorize such variables into a relatively small number of groups.
+
+Analysis of categorical data mostly starts with the use of data tables. 
+
+**Example**
+
+Please load `vcd` package and call Arthritis dataset. The data includes 5 variables which are :
+
+ID: patient ID.
+
+Treatment: indicating treatment (Placebo, Treated).
+
+Sex: indicating sex (Female, Male).
+
+Age: age of patient.
+
+Improved: ordered factor indicating treatment outcome (None, Some, Marked).
+
+Let us firstly load vcd package and see the first 6 observations of Arthritis data
+
+```{r,warning=FALSE,message=FALSE,error=FALSE}
+library(vcd)
+data(Arthritis)
+head(Arthritis)
+```
+
+The most basic thing is to create a frequency table. You can do it using ```table()``` function.
+
+**Creating a frequency table for single variable**
+
+It is also known as one way frequency table. 
+
+```{r}
+table(Arthritis$Sex)
+```
+
+You can also create such a table with corresponding proportions. However, you need to create a one way frequency table as object. After this, we can use ```prop.table()``` function.
+
+```{r}
+t<-table(Arthritis$Sex)
+prop.table(t)
+```
+
+**Creating a frequency table for two variables**
+
+It is also known as two way frequency table or contingency table. It is created by ```table()``` function. 
+For example, I would like to create a table for treatment and improved. 
+
+
+```{r}
+t2<-table(Arthritis$Improved,Arthritis$Treatment) #first input is row, second input is column. 
+t2
+```
+
+As you see from this output, the table does not show the margin sums. If you are interested in counting margin sums, you can use ```margin.table()``` function. Let's consider 
+
+```{r}
+margin.table(t2,1) #for row sums
+```
+
+```{r}
+margin.table(t2,2) #for column sums
+```
+
+If you are interested in counting row percentage for 2x2 table, you can use `prop.table(data,1)`
+If you are interested in counting column percentage for 2x2 table, you can use `prop.table(data,2)`
+
+```{r}
+prop.table(t2) # gives cell percentage
+```
+
+```{r}
+prop.table(t2,1) # gives row percentage
+
+```
+
+For example, 69 percent of patients who did not get better used placebo drugs. 75 percent of patients who remarkably get better was treated.
+```{r}
+prop.table(t2,2) # gives column percentage
+
+```
+For example, 67 percent of patients who used placebo drugs did not get better. 51 percent of patients who was treated remarkably got better 
+
+**Create a frequency table for 3 variables**
+
+It is also known as 3-way table. To do this, we will create a table object, then use ```ftable()``` function.
+
+
+```{r}
+t3<-table(Arthritis$Treatment,Arthritis$Sex,Arthritis$Improved)
+#first input is the first row category.
+#second input is the second row category.
+#third input is the column category.
+ftable(t3)
+```
+
+or You can also use ```structable()``` function from ```vcd``` package.
+
+```{r}
+structable(Improved~Treatment+ Sex, data=Arthritis)
+```
+
+
+**Visualization of Frequency Table**
+
+As said before, the categorical data analysis involves the use of table. In such cases, visualization of the table plays an important role in the analysis. 
+
+If you would like to visualize the frequency table, you can use **bar plot**
+
+The way of plotting contingency table is **mosaic plot**. A mosaic plot is a graphical display of the cell frequencies of a contingency table in which the area of boxes of the plot are proportional to the cell frequencies of the contingency table. This procedure can construct mosaic plots for up to four-way contingency tables.
+
+Consider table for Improved vs Treatment.
+
+
+```{r,warning=FALSE,message=FALSE,error=FALSE}
+library(ggplot2)
+library(ggmosaic)
+ggplot(data=Arthritis)+geom_mosaic(aes(x = product(Improved, Treatment),fill=Improved))+labs(x = "Treatment", y="Improved",title='Mosaic plot for Improved vs Treatment.')
+```
+
+
+```{r}
+mosaicplot(table(Arthritis$Treatment,Arthritis$Improved),main="Mosaic plot for Improved vs Treatment.",col=c("darkred","steelblue","orange"))
+```
+As you see most of the participants having placebo has no improvement, but most of the participants having treatment performed remarkable improvement.
+
+Let's consider Treatment, sex and Improved. 
+
+```{r,warning=F,message=FALSE,fig.width=12, fig.height=8}
+library(ggmosaic)
+ggplot(data=Arthritis)+ geom_mosaic(aes(x = product(Improved, Treatment), fill=Improved, conds=product(Sex)))
+```
+
+As you see, when the number of variable increases, the intepretation becomes harder.
+
+**Exercise :** Interpret this mosaic plot
+
+
+**Measure of Associatation**
+
+Measure of association, in statistics, any of various factors or coefficients used to quantify a relationship between two or more variables. 
+
+
+**For 2 by 2 Tables**
+
+**Odds Ratio**
+
+An odds ratio (OR) is a statistic that quantifies the strength of the association between two events, A and B. 
+
+The odds ratio is defined as the ratio of the odds of A in the presence of B and the odds of A in the absence of B, or equivalently (due to symmetry), the ratio of the odds of B in the presence of A and the odds of B in the absence of A. 
+
+Two events are independent if and only if the OR equals 1, i.e., the odds of one event are the same in either the presence or absence of the other event. If the OR is greater than 1, then A and B are associated (correlated) in the sense that, compared to the absence of B, the presence of B raises the odds of A, and symmetrically the presence of A raises the odds of B. Conversely, if the OR is less than 1, then A and B are negatively correlated, and the presence of one event reduces the odds of the other event.
+
+Be careful, it is applied for 2x2 contingecy table. 
+
+There are several package in R for calculating odds ratio, but I suggest you to use the following function.
+
+```{r}
+odds.ratio <- function(x, conf.level=0.95) {
+  OR <- x[1,1] * x[2,2] / ( x[2,1] * x[1,2] )
+  SE <- sqrt(sum(1/x))
+  CI <- exp(log(OR) + c(-1,1) * qnorm(0.5*(1-conf.level), lower.tail=F) * SE )
+  list(estimator=OR,
+       SE=SE,
+       conf.interval=CI,
+       conf.level=conf.level)
+}
+```
+
+Let's look at the relationship between treatment and sex.
+
+```{r}
+or<-table(Arthritis$Sex,Arthritis$Treatment)
+or
+```
+
+
+```{r}
+odds.ratio(or)
+```
+
+According to result (1.51), the odds of using placebo is 1.51 times higher for females compared to males.
+
+**Relative Risk**
+
+Relative risk is a ratio of the probability of an event occurring in the exposed group versus the probability of the event occurring in the non-exposed group. It is counted for 2 by 2 tables. 
+
+```{r}
+# Relative Risk
+rr <- (or[1, 1] / (or[1, 1] + or[1, 2])) / (or[2, 1] / (or[2, 1] + or[2, 2]))
+rr	
+
+```
+
+Risk of having placebo is 23% higher for females than males. 
+
+**Yule's Q**
+
+Yule's Y, also known as the coefficient of colligation, is a measure of association between two binary variables. It is similar to correlation between two binary variables.
+
+```{r}
+q <- ((or[1, 1] * or[2, 2]) - (or[1, 2] * or[2, 1])) / ((or[1, 1] * or[2, 2]) + (or[1, 2] * or[2, 1]))
+q
+```
+
+As we can say, there is no strong association between participants sex and treatment type.
+
+**For i by j Tables**
+
+$i >= 2$, $j >= 2$
+
+**Chi-Square Statistics**
+
+The Chi Square statistic is commonly used for testing relationships between categorical variables.  The null hypothesis of the Chi-Square test is that no relationship exists on the categorical variables in the population; they are independent.
+
+Let's consider Treatment and Improved. Let's call the corresponding table.
+
+```{r}
+t2
+```
+
+The hypothesis for this process is as follows;
+
+$H_0$ = Treatment and Improvement are independent.
+
+$H_1$ = Treatment and Improvement are not independent.
+
+You can conduct the test using ```chisq.test``` function. The input of this funciton is supposed to be **table**
+
+```{r}
+chisq.test(t2)
+```
+
+Since p value less than $\alpha$, we reject $H_0$. Therefore, we are 95% confident that there is a significant relation between Treatment and Improvement.
+
+**Cramer's V**
+
+In statistics, Cramer's V ( is a measure of association between two nominal variables, giving a value between 0 and +1 (inclusive). It is based on Pearson's chi-squared statistic. (Wikipedia,2020)
+
+Cramer's V can be found by using ```assocstats()``` in the library of vcd. The input of the function is **table** object.
+
+```{r,warning=F,message=FALSE}
+library(vcd)
+assocstats(t2)
+```
+
+It is seen that the coefficient is 0.394, so we can say that there is a weak positive relationship between treatment and improvement.
+
+
+**Correlation between a continuous and categorical variable**
+
+If we are interested in the relationship between one continuous and one **binary** categorical variable (i,e a categorical variable with two levels), we can use point biserial correlation.
+
+To do so, we use ```biserial.cor``` function from ltm package.
+
+I am interested in the relationship between Age and Treatment. (It is binary)
+
+```{r}
+library(ltm)
+biserial.cor(Arthritis$Age,Arthritis$Treatment)
+```
+As you see, the coefficient is -0.0945. It indicates that there is a weak relationship between these two concepts. 
+
+
+If we are interested in the relationship between one continuous and one **ordinal** variable, we can use biserial correlation.
+
+```{r}
+library(polycor)
+polyserial(Arthritis$Age,Arthritis$Improved)
+```
+As you see, the coefficient is 0.3148726. It indicates that there is a weak relationship between these two concepts. 
+
+

@@ -1,0 +1,755 @@
+---
+title: "Recitation 13"
+author: "STAT 412"
+date: "17 June 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# Part 1 : Decision Tree
+
+<span style="color:darkred"> **1.1. Description**</span>
+
+Decision Tree algorithm belongs to the family of supervised learning algorithms. Unlike other supervised learning algorithms, the decision tree algorithm can be used for solving regression and classification problems too.
+
+The goal of using a Decision Tree is to create a training model that can use to predict the class or value of the target variable by learning simple decision rules inferred from prior data(training data).
+
+In Decision Trees, for predicting a class label for a record we start from the root of the tree. We compare the values of the root attribute with the record’s attribute. On the basis of comparison, we follow the branch corresponding to that value and jump to the next node.
+
+Types of decision trees are based on the type of target variable we have. It can be of two types:
+
+- **Categorical Variable Decision Tree:** Decision Tree which has a categorical target variable then it called a Categorical variable decision tree.
+
+- **Continuous Variable Decision Tree:** Decision Tree has a continuous target variable then it is called Continuous Variable Decision Tree.
+
+<span style="color:red"> **Important Terminology related to Decision Trees**</span>
+
+- **Root Node:** It represents the entire population or sample and this further gets divided into two or more homogeneous sets.
+
+- **Splitting:** It is a process of dividing a node into two or more sub-nodes.
+
+- **Decision Node:** When a sub-node splits into further sub-nodes, then it is called the decision node.
+
+- **Leaf / Terminal Node:** Nodes do not split is called Leaf or Terminal node.
+
+- **Pruning:** When we remove sub-nodes of a decision node, this process is called pruning. You can say the opposite process of splitting.
+
+- **Branch / Sub-Tree:** A subsection of the entire tree is called branch or sub-tree.
+
+- **Parent and Child Node:** A node, which is divided into sub-nodes is called a parent node of sub-nodes whereas sub-nodes are the child of a parent node.
+
+![](https://miro.medium.com/max/688/1*bcLAJfWN2GpVQNTVOCrrvw.png)
+Decision trees classify the examples by sorting them down the tree from the root to some leaf/terminal node, with the leaf/terminal node providing the classification of the example.
+
+Each node in the tree acts as a test case for some attribute, and each edge descending from the node corresponds to the possible answers to the test case. This process is recursive in nature and is repeated for every subtree rooted at the new node.
+
+<span style="color:darkred"> **1.2. Analysis**</span>
+
+**Classification Tree**
+
+Let's consider Pima Indians Diabetes Database dataset from mlbench package, also used in the previous recitation. The dataset is about prediction of the onset of diabetes in female Pima Indians from medical record data. 
+
+```{r}
+library(mlbench)
+data(PimaIndiansDiabetes)
+head(PimaIndiansDiabetes)
+```
+
+```{r}
+dim(PimaIndiansDiabetes)
+```
+
+As you see, it has 9 variables and 768 observations.
+
+```{r}
+str(PimaIndiansDiabetes)
+```
+
+As you see, all feaures are numeric and our response variable, diabetes, is binary. In other words, it is a categorical variable with two levels.
+
+Now, let us rearrange the levels of diabetes variable as binary response
+```{r}
+PimaIndiansDiabetes$diabetes<-factor(ifelse(PimaIndiansDiabetes$diabetes=="neg",1,0),levels=c("0","1"))
+head(PimaIndiansDiabetes$diabetes)
+```
+
+As usual, we should divide our data set into train and test set using `createDataPartition` function.
+
+```{r}
+library(dplyr)
+library(caret)
+set.seed(123)
+training.samples <- PimaIndiansDiabetes$diabetes %>%createDataPartition(p = 0.8, list = FALSE) #createDataPartition helps you define train set index
+train.data  <- PimaIndiansDiabetes[training.samples, ]
+test.data <- PimaIndiansDiabetes[-training.samples, ]
+```
+
+Let's check proportion of the levels of the response.
+
+```{r}
+prop.table(table(train.data$diabetes))
+```
+
+```{r}
+prop.table(table(test.data$diabetes))
+
+```
+
+In order to grow our decision tree, we have to first load the `rpart` package. Then we can use the `rpart()` function, specifying the model formula, data, and method parameters. In this case, we want to classify the feature diabetes using the predictors, so our call to `rpart()` should look like :
+
+```{r}
+library(rpart)
+library(rpart.plot)
+fit <- rpart(diabetes~., data = train.data, method = 'class') #method = class is necessary for classification task
+print(fit)
+```
+
+```{r}
+rpart.plot(fit)
+
+```
+At the top, it is the overall probability of not being diabetes. It shows the proportion of patients who are not diabetes. 65 percent of passenger survived.
+
+This node asks whether the glucose of patients are greater than or equal to 155 or not. If your answer is no no, then you go down to the root’s right child node (depth 2). 83 percent of patients are not diabetes with of 75 percent.
+
+If yes, then you go down to the root’s left child node, 17 percent of patients are diabetes with probability of 0.17
+
+You can improve your interpretation like this.
+
+By default, rpart() function uses the Gini impurity measure to split the note. The higher the Gini coefficient, the more different instances within the node.
+
+Let’s calculate classification error rate and other measures for both models considering both training and test data to see the performance of the model.
+
+```{r}
+#CE function
+calc_class_err = function(actual, predicted) {
+  mean(actual != predicted)
+}
+```
+
+```{r}
+## Train data performance.
+
+#CE
+train_pred <-predict(fit,train.data[,1:8],type = 'class')
+round(calc_class_err(train_pred,train.data[,9]),3)
+```
+
+```{r}
+# Accuracy Sensivity and Specificity
+library(caret)
+train_tab = table(predicted = train_pred , actual = train.data[,9])
+library(caret)
+train_con_mat = confusionMatrix(train_tab)
+c(train_con_mat$overall["Accuracy"], 
+  train_con_mat$byClass["Sensitivity"], 
+  train_con_mat$byClass["Specificity"])
+```
+
+```{r}
+# Test Data Performance
+#CE
+test_pred <-predict(fit,test.data[,1:8],type = 'class')
+round(calc_class_err(test_pred,test.data[,9]),3)
+```
+
+```{r}
+# Accuracy Sensivity and Specificity
+test_tab = table(predicted = test_pred , actual = test.data[,9])
+library(caret)
+test_con_mat = confusionMatrix(test_tab)
+c(test_con_mat$overall["Accuracy"], 
+  test_con_mat$byClass["Sensitivity"], 
+  test_con_mat$byClass["Specificity"])
+```
+
+To improve the performance of decision tree is not easy for `rpart` function. Therefore, we use another package to apply decision tree. This package is `caret` package. 
+
+The caret package contains set of functions to streamline model training for Regression and Classification.
+
+- Standard Interface for Modeling and Prediction
+
+- Simplify Model tuning
+
+- Data splitting
+
+- Feature selection
+
+- Evaluate models
+
+- Paralell processing
+
+- Models Supported
+
+`caret` supports hundreds of predictive models, and provides facilities for adding your own models to take advantage of the caret infrastructure.
+
+You can get a list of models supported by caret
+
+```{r}
+library(caret) 
+names(getModelInfo()) #names of the model you can fit with caret
+```
+
+rpart2 is the argument used to create a decision tree.
+
+```{r}
+modelLookup("rpart2") #lets see tuneable parameters for decision tree
+
+```
+
+The function `trainControl` generates parameters that further control how models are created, with possible values:
+
+```{r}
+train.control <- trainControl(
+                           method = "repeatedcv",
+                           number = 10, ## 10-fold CV
+                           repeats = 3,## repeated three times
+                           # USE AUC
+                           summaryFunction = twoClassSummary, 
+                           classProbs = TRUE
+                           )
+
+#twoClassSummary, will compute the sensitivity, specificity and area under the ROC curve
+```
+
+Now, we will consider the original data set of Pima Indian Diabetes because when we apply the transformation on the response (from character to numeric) the level of the response are not assigned correctly.
+
+```{r}
+data("PimaIndiansDiabetes")
+set.seed(123)
+training.samples <- PimaIndiansDiabetes$diabetes %>%createDataPartition(p = 0.8, list = FALSE) #createDataPartition helps you define train set index
+train.data  <- PimaIndiansDiabetes[training.samples, ]
+test.data <- PimaIndiansDiabetes[-training.samples, ]
+```
+
+```{r}
+rpartFit1 <- train(diabetes~., data=train.data, 
+                 method = "rpart2", 
+                 tuneLength = 6,
+                 trControl = train.control,
+                 metric = "ROC")
+```
+
+```{r}
+rpartFit1
+```
+
+```{r}
+plot(rpartFit1)
+```
+
+```{r}
+rpartFit1$finalModel
+```
+
+```{r}
+rpart.plot(rpartFit1$finalModel)
+
+```
+
+```{r}
+# Test Data Performance
+#CE
+test_pred <-predict(rpartFit1$finalModel,test.data[,1:8],type = 'class')
+round(calc_class_err(test_pred,test.data[,9]),3)
+```
+
+```{r}
+# Accuracy Sensivity and Specificity
+test_tab = table(predicted = test_pred , actual = test.data[,9])
+library(caret)
+test_con_mat = confusionMatrix(test_tab)
+c(test_con_mat$overall["Accuracy"], 
+  test_con_mat$byClass["Sensitivity"], 
+  test_con_mat$byClass["Specificity"])
+```
+
+# Part 2 : Random Forest
+
+<span style="color:darkred"> **2.1. Description**</span>
+
+<span style="color:red">**Terminology**</span>
+
+A single decision tree suffer from high variance. Although, the prunning is applied to decrease the variance, there are alternatives method to decrease the variance of the single tree and thereby, improve the performance of the model compared to single tree. One of these approach is bagging which is acronym for Bootstrap Aggregating proposed by Breiman in 1996.
+
+**Bagging**
+
+Bagging is a supervised ensemble method which combines and averages the multiple models. In this way, it has less variability rather than a single tree and reduces the risk of overfitting problem resulting in more accurate results. The algorithm of bagging is defined below.
+
+- Create m bootstrap samples from the training data. Bootstrapped samples allow us to create many slightly different data sets but with the same distribution as the overall training set.
+
+- For each bootstrap sample train a single, unpruned regression tree.
+
+- Average individual predictions from each tree to create an overall average predicted value.
+
+- Gives the final rule by applying average rule for regression problem or majority rule for classification problem.
+
+**Bootstrap**
+
+Bootstrap is a resampling method involving repeatedly drawing independent samples with replacement, which means that the sample will contain a observation more than once, from our dataset $B$
+to create bootstrap datasets $(B^{*1},B^{*2},...B^{*b})$.  The sample size of each bootstrap sample is equal to original dataset $B$
+
+<span style="color:red">**Random Forest**</span>
+
+Random Forests is a supervised learning technique which can be considered as a modification of bagging explained above. In random forests, a large set of de-correlated trees are built by randomly selecting $p$
+number of variables among the set of $m$ variables. $(p<m)$
+
+Random forests are built on the same fundamental principles as decision trees and bagging. Bagging trees introduces a random component in to the tree building process that reduces the variance of a single trees prediction and improves predictive performance. However, the trees in bagging are not completely independent of each other since all the original predictors are considered at every split of every tree. Rather, trees from different bootstrap samples typically have similar structure to each other (especially at the top of the tree) due to underlying relationships, as already stated above.
+
+This situtation is known as tree correlation and hinder the bagging to reduce the variance of the predictions optimally. In this case, we need to consider an additonal way to decrease variace more, and this is the minimization of correlation between trees. The random forests complete this process in two ways.
+
+**1. Bootstrap:** As in the bagging, each tree is grown to a bootstrap resampled data set, which makes them different and somewhat decorrelates them.
+
+**2. Split-variable randomization:** Each time a split is to be performed, the search for the split variable is limited to a random subset of $m$
+ of the $p$ variables. For regression trees, typical default values are $p=m/3$
+ but this should be considered a tuning parameter. When $m=p$ ,the randomization amounts to using only step 1 and is the same as bagging.
+
+The basic algorithm for random forest is given below. Given training data set
+
+- Select number of trees to build (ntrees)
+
+- for i = 1 to ntrees do
+
+  - Generate a bootstrap sample of the original data.
+
+  - Grow a regression tree to the bootstrapped data
+
+- for each split do
+
+  - Select m variables at random from all p variables
+
+  - Pick the best variable/split-point among the m
+
+  - Split the node into two child nodes
+
+  - end
+
+- Use typical tree model stopping criteria to determine when a tree is complete (but do not prune)
+
+- End
+
+At the end of the process, we will have a machine having less variance and de-correlate trees compared to bagging.
+
+<span style="color:darkred"> **2.2. Analysis**</span>
+
+There are over 20 random forest packages in R. To demonstrate the basic implementation we illustrate the use of the `randomForest` package, the oldest and most well known implementation of the Random Forest algorithm in R.
+
+Please consider "Prestige" dataset from `car` package.
+
+```{r}
+library(car)
+data(Prestige)
+```
+
+Let's see first six observation of the dataset.
+
+```{r}
+head(Prestige)
+```
+
+```{r}
+dim(Prestige)
+```
+
+The dataset has 102 observations and 6 variables. You can see the name of the variables and their corresponding class below.
+
+```{r}
+str(Prestige)
+```
+
+The output shows that only type variable is the factor variable with three levels. The remaining variables are the numerical variables.
+
+Let's see the summary of the data.
+
+```{r}
+summary(Prestige)
+```
+
+As you see, we have 4 missing values in the type variable. Since percentage of the missing observation (3.92%) is very low, we can remove them using na.omit() function.
+
+```{r}
+data<-na.omit(Prestige)
+summary(data)
+```
+
+As you see, we have no any missing values in the dataset.
+
+```{r}
+dim(data)
+```
+
+In this example, we are trying to predict the prestige variable, which is numeric. Therefore, we have a regression problem.
+
+Before building the model, divide the dataset into two parts.
+
+```{r}
+set.seed(123)
+trainindex<-sample(1:98,round(0.8*98))
+train<-data[trainindex,]
+test<-data[-trainindex,]
+dim(train)
+```
+
+In order to build the tree, we can use `randomForest` function from `randomForest` package.
+
+```{r}
+library(randomForest)
+rf1<-randomForest(prestige~.,data=train)
+rf1
+```
+
+The above Mean Squared Residuals and Variance explained are calculated using Out of Bag Error Estimation.In this 2/3 of Training data is used for training and the remaining 1/3 is used to Validate the Trees. Also, the number of variables randomly selected at each split is 1.
+
+You can use plot function to visualize the number of trees graph and corresponding error. Thereby, you can set number of trees to grow.
+
+```{r}
+plot(rf1)
+```
+
+This plot is generally used to notice that how the Error is dropping as we keep on adding more and more trees and average them. When we look this plot, however, we cannot make a such comment.
+
+Let's increase the number of trees to grow using `ntree` argument and build the tree again.
+
+```{r}
+library(randomForest)
+rf2<-randomForest(prestige~.,data=train,ntree=600)
+rf2
+```
+
+```{r}
+plot(rf2)
+```
+
+As we can see, the error seems stabilzed after number of tree 500. Actually, the plotted error rate above is based on the OOB sample error and can be accessed directly at rf2$mse. Thus, we can find which number of trees providing the lowest error rate, which is 94 trees providing an average prestige score error of 6.959482.
+
+```{r}
+# number of trees with lowest MSE
+which.min(rf2$mse)
+```
+
+```{r}
+# RMSE of this optimal random forest
+sqrt(rf2$mse[which.min(rf2$mse)])
+```
+
+**Out of Bag Sample Errors and Error on Test set**
+
+OOB error was used to set the number of trees above. OOB error was also used to set mtry argument which is the number of variables randomly sampled as candidates at each split. The above Random Forest model chose randomly 1 variables to be considered at each split. We could now try all possible 5 predictors which can be found at each split.
+
+```{r} 
+
+oob.err=double(5)
+test.err=double(5)
+
+#mtry is no of Variables randomly chosen at each split
+
+for(mtry in 1:5) 
+{
+  rf=randomForest(prestige~ . , data = train ,mtry=mtry,ntree=520) 
+  oob.err[mtry] = rf$mse[520] #Error of all Trees fitted
+  
+  pred<-predict(rf,test[-4,]) #Predictions on Test Set for each Tree
+  test.err[mtry]= mean((test[,4] - pred)^2) #Mean Squared Test Error
+  
+  cat(mtry," ") #printing the output to the console
+  
+}
+```
+
+```{r}
+oob.err
+```
+
+```{r}
+test.err
+
+```
+
+Now, we can visualize OOB and Test set error, then we can find the mtry value.
+
+```{r}
+matplot(1:mtry , cbind(oob.err,test.err), pch=20 , col=c("red","orange"),type="b",ylab="Mean Squared Error",xlab="Number of Predictors Considered at each Split")
+legend("topright",legend=c("Out of Bag Error","Test Error"),pch=19, col=c("red","orange"))
+```
+
+Red line shows the OOB estimates and orange line is the error calculated on test set. It seem that the both curves are correlated, i.e they have same pattern. As we see, the error tends to be minimized around $mtry=5$.
+
+Therefore, we can build a tree with values of ntree (520) and mtry (5).
+
+```{r}
+rf3<-randomForest(prestige~.,data=train,ntree=520,mtry=5)
+rf3
+```
+
+Actually, we were tunning the parameter of the function manually so far. Luckly, we don't always have to do this process for tunning the parameters. Instead, we can use tuneRF function to set the parameter values.
+
+```
+tuneRF(x, y, mtryStart, ntreeTry=50, stepFactor=2, improve=0.05,
+       trace=TRUE, plot=TRUE, doBest=FALSE, ...)
+```
+
+```{r}
+parameters<-tuneRF(train[,-4],train[,4])
+#tuneRF(input,response)
+```
+
+The function shows that the error tends to be minimized around mtry=4 opposite to our choice.
+Therefore, our best random forest model is built with 520 tree and 4 randomly selected variable at each split.
+
+```{r}
+rf4<-randomForest(prestige~.,data=train,ntree=520,mtry=4)
+rf4
+```
+
+After training a random forest, it is natural to ask which variables have the most predictive power. Variables with high importance are drivers of the outcome and their values have a significant impact on the outcome values. By contrast, variables with low importance might be omitted from a model, making it simpler and faster to fit and predict.
+
+In order to draw a variable importance plot, we can use `varImpPlot()` function. In this plot, the variables are sorted by mean decrease Gini value. If the variable has the highest value, it can be considered as most important and significant input variable on the prediction on the response variable.
+
+```{r}
+varImpPlot(rf4)
+```
+
+The plot shows that census is the most important and significant feature on the prediction of prestige score.
+
+**Apply Linear Regression**
+
+As stated below, it is a regression problem and let's fit a linear regression to make a comparison.
+
+```{r}
+lm.fit<-lm(prestige~.,data=train)
+summary(lm.fit)
+```
+
+As you see, the model has very high $R^{2}_{adj}$
+ value (0.82). Except, education and income, the remaning variables don't contribute to the model significantly.
+
+<span style="color:darkgreen">**Random Forest and Linear Model Comparison**</span>
+
+### Train Data
+
+**Random Forest**
+```{r}
+pred<-predict(rf4,data=train[,-4])
+trainrf_mse<-mean((pred-train[,4])^2)
+trainrf_mse
+```
+
+**Linear Regression**
+```{r}
+pred1<-predict(lm.fit,data=train[,-4])
+trainlm_mse<-mean((pred1-train[,4])^2)
+trainlm_mse
+```
+
+### Test Data
+
+**Random Forest**
+```{r}
+pred<-predict(rf4,data=test[,-4])
+testrf_mse<-mean((pred-test[,4])^2)
+testrf_mse
+```
+**Linear Regression**
+```{r}
+pred1<-predict(lm.fit,data=test[,-4])
+testlm_mse<-mean((pred1-test[,4])^2)
+testlm_mse
+```
+
+Therefore, we can say that RF outperforms LR.
+
+# Part 3 : XGBoost
+
+<span style="color:darkred"> **3.1. Description**</span>
+
+<span style="color:blue">**Ensemble Learning**</span>
+
+Ensemble learning is a machine learning paradigm where multiple models (often called “weak learners”) are trained to solve the same problem and combined to get better results. The main hypothesis is that when weak models are correctly combined we can obtain more accurate and/or robust models.
+
+We can mention three major kinds of meta-algorithms that aims at combining weak learners:
+
+- bagging, that often considers homogeneous weak learners, learns them independently from each other in parallel and combines them following some kind of deterministic averaging process
+
+- boosting, that often considers homogeneous weak learners, learns them sequentially in a very adaptative way (a base model depends on the previous ones) and combines them following a deterministic strategy
+
+- stacking, that often considers heterogeneous weak learners, learns them in parallel and combines them by training a meta-model to output a prediction based on the different weak models predictions
+
+**Boosting**
+
+Several supervised machine learning models are founded on a single predictive model (i.e. linear regression, penalized models, naive Bayes, support vector machines). Alternatively, other approaches such as bagging and random forests are built on the idea of building an ensemble of models where each individual model predicts the outcome and then the ensemble simply averages the predicted values. The family of boosting methods is based on a different, constructive strategy of ensemble formation.
+
+The main idea of boosting is to add new models to the ensemble sequentially. At each particular iteration, a new weak, base-learner model is trained with respect to the error of the whole ensemble learnt so far.
+
+Let's discuss each component of the previous sentence in closer detail because they are important.
+
+**Base-learning models:** Boosting is a framework that iteratively improves any weak learning model. Many gradient boosting applications allow you to plug in various classes of weak learners at your disposal. In practice however, boosted algorithms almost always use decision trees as the base-learner.
+
+**Training weak models:** A weak model is one whose error rate is only slightly better than random guessing. The idea behind boosting is that each sequential model builds a simple weak model to slightly improve the remaining errors. With regards to decision trees, shallow trees represent a weak learner. Commonly, trees with only 1-6 splits are used. Combining many weak models (versus strong ones) has a few benefits:
+
+- Speed: Constructing weak models is computationally cheap.
+
+- Accuracy improvement: Weak models allow the algorithm to learn slowly; making minor adjustments in new areas where it does not perform well. In general, statistical approaches that learn slowly tend to perform well.
+
+- Avoids overfitting: Due to making only small incremental improvements with each model in the ensemble, this allows us to stop the learning process as soon as overfitting has been detected (typically by using cross-validation).
+
+**Note:** In general, in terms of model performance, we have the following hierarchy:
+
+$$
+Boosting > Random Forest > Bagging > Single Tree
+$$
+There are several boosting techniques such as AdaBoost, Gradient Boosting, XGBoost, LightGBM. In this part of the recitation, we'll focus on mainly XGBoost.
+
+**XGBoost**
+
+XGBoost stands for Extreme Gradient Boosting; it is a specific implementation of the Gradient Boosting method which uses more accurate approximations to find the best tree model. It employs a number of nifty tricks that make it exceptionally successful, particularly with structured data. The most important are
+
+computing second-order gradients, i.e. second partial derivatives of the loss function (similar to Newtonâ€™s method), which provides more information about the direction of gradients and how to get to the minimum of our loss function. While regular gradient boosting uses the loss function of our base model (e.g. decision tree) as a proxy for minimizing the error of the overall model, XGBoost uses the 2nd order derivative as an approximation.
+
+And advanced regularization (L1 & L2), which improves model generalization.
+
+XGBoost has additional advantages: training is very fast and can be parallelized / distributed across clusters.
+
+
+<span style="color:darkred"> **3.2. Analysis**</span>
+
+**XGBoost for Classification**
+
+```{r}
+library(tidyverse)
+library(ISLR)
+ml_data <- College
+ml_data %>%glimpse()
+```
+
+You can see some details about the dataset. It has 777 observations and 18 variables where 17 of them numeric and one of them categorical variable which is our response variable.
+
+There are many packages in R to apply XGBoost algorithm. In this example, we’ll use `xgboost` for XGBoost.
+
+This dataset is very small to not make the R package too heavy, however XGBoost is built to manage huge datasets very efficiently.
+
+Before the application part, let's divide our data into two sets.
+
+```{r}
+library(caret)
+# Partition into training and test data
+set.seed(42)
+index <- createDataPartition(ml_data$Private, p = 0.8, list = FALSE)
+train_data <- ml_data[index, ]
+test_data  <- ml_data[-index, ]
+```
+
+
+XGBoost only works with numeric vectors. Therefore, you need to convert all other forms of data into numeric vectors if they exist. Luckily, we have all numeric features, except the response. Now, we can train our model. Be careful! This is the most critical part of the process for the quality of our model.
+
+The easiest way to work with xgboost is with the `xgboost()` function. The four most important arguments to give are
+
+- data: a matrix of the training data
+
+- label: the response variable in numeric format (for binary classification 0 & 1)
+
+- objective: defines what learning task should be trained, here binary classification If you have a regression problem, reg:squarederror. If you are interested in multiclass classification, it should be multisoft:prob
+
+- nrounds: number of boosting iterations
+
+- max.depth = depth of the tree
+
+- nthread = the number of CPU threads we are going to use
+
+We know that XGBoost, like most other algorithms, works best when its parameters are hypertuned for optimal performance. The algorithm requires that we define the booster, objective, learning rate, and other parameters. This example uses a set of parameters that I found to be optimal through simple cross-validation. You’ll need to spend most of your time in this step; it’s imperative that you understand your data and use cross-validation.
+
+```{r}
+#install.packages("xgboost")
+library(xgboost)
+xgboost_model <- xgboost(data = as.matrix(train_data[, -1]), 
+                         label = as.numeric(train_data$Private)-1,
+                         max_depth = 3, 
+                         objective = "binary:logistic", 
+                         nrounds = 10, 
+                         verbose = FALSE)
+xgboost_model
+
+```
+
+With predict(), we can use this model to make predictions on test data. Here, I’ll be feeding this directly to the confusionMatrix function.
+
+```{r}
+data<-predict(xgboost_model, as.matrix(test_data[,-1]),type="response")
+data<-as.factor(ifelse(data>0.5,1,0))
+```
+
+```{r}
+confusionMatrix(data,reference = as.factor(as.numeric(test_data$Private)-1)) 
+
+```
+
+After constructing your model in xgboost, you can draw a variable importance plot (VIP). The purpose of this function is to easily represent the importance of each feature of a model. There are several functions from different package for this plot.
+
+```{r}
+#view variable importance plot
+mat<-xgb.importance (feature_names = colnames(train_data[, -1]),model = xgboost_model)
+xgb.plot.importance (mat)
+```
+
+As you see F.Undergrad is the most important feature in xgboost algorithm. On the other hand, Enroll-Grad.RatE-Expand are not important. Thus, you can rebuild your model by omitting those unimportant features.
+
+In the example above, we used a parameters from pretrained model. However, the parameter tunning in xgboost is time consuming. You can consider alternative packages for xgboost models.
+
+
+**XgBoost for Regression**
+
+Let's consider Prestige data that we consider in the previous part. Let us look the first 6 observation of train and test of Prestige data
+
+```{r}
+head(train)
+```
+
+```{r}
+head(test)
+```
+Now, we are ready to build a boosting model. Please note that you have three alternatives for xgboosting in caret package. You have 'xgbDART','xgbLinear' and 'xgbTree'. All of them can be used for either classification or regression problem.
+
+In this tutorial, let's move on with xgbTree.
+
+```{r}
+modelLookup("xgbTree") #lets see tuneable parameters for decision tree
+
+```
+
+The function trainControl generates parameters that further control how models are created, with possible values:
+
+```{r}
+train.control <- trainControl( method = "repeatedcv", repeats = 3, number = 10, search = 'grid')
+train.control
+```
+
+``````{r setup, include=FALSE} 
+xgb_fit<- train(prestige~., data=train, 
+                 method = "xgbTree", 
+                trControl = train.control
+                )
+```
+
+```{r}
+xgb_fit
+
+```
+
+Let's calculate MSE on test data.
+
+```{r}
+pred<-predict(xgb_fit,data=test[,-4])
+test_xgb_mse<-mean((pred-test[,4])^2)
+paste("MSE for XGBoost:",round(test_xgb_mse,3))
+
+```
+
+Remember that MSE for Random Forest is 468.735. Thus, Random Forest outperfoms the XGBoost.
+
+
+**QUIZ 3**
+
+What are your opinions about the recitations? What are the good things and bad things if they exist?
+
+**Due date:** 19.06.2022 at 23:59
+

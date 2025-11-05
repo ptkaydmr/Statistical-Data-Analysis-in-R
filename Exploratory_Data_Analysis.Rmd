@@ -1,0 +1,567 @@
+---
+title: "Recitation 1 (STAT 412)"
+author: "Aydemir, P."
+date: '2022-03-18'
+output:
+  rmdformats::material:
+    code_folding: hide
+    
+---
+
+# 1.Introduction
+
+<span style="color:darkblue"> **SUMMARY**</span> 
+
+<span style="color:darkred">**Statistics :**</span> the art of learning from data. It is concerned with the collection of data, their subsequent description, and their analysis, which often leads to the drawing of conclusions.
+
+<span style="color:darkred">**Descriptive Statistics:**</span> The part of statistics concerned with the description and summarization of data is called descriptive statistics. eg: frequency distribution, central tendency
+
+<span style="color:darkred">**Inferential Statistics:**</span> The part of statistics concerned with the drawing of conclusions about population based on information contained in a sample taken from that population is called inferential statistics. eg: t-test , ANOVA
+
+In statistics, **population** refers to any complete collection of observations or potential observations, whereas a **sample** refers to any smaller collection of actual observations drawn from a population.
+
+<span style="color:darkred">**Variable :**</span> the characteristic or property that can take on different values
+
++ **Categorical Variable :**Categorical variables contain a finite number of categories or distinct groups. Categorical data might not have a logical order. For example, categorical predictors include gender, material type, and payment method.
+
++ **Discrete Variable :** Discrete variables are numeric variables that have a countable number of values between any two values. A discrete variable is always numeric. For example, the number of customer complaints or the number of flaws or defects.
+
++ **Continuous Variable :** Continuous variables are numeric variables that have an infinite number of values between any two values. A continuous variable can be numeric or date/time. For example, the length of a part or the date and time a payment is received.
+
+
+<span style="color:darkred">**Statistical Data Analysis :**</span>  Statistical data analysis is the approach of conducting various statistical operations, i.e. thorough quantitative research that attempts to quantify data and employs some sorts of statistical analysis.
+
+Any statistical analysis is performed on data, a collection of actual observations or scores in a survey or an experiment. 
+
+The precise form of a statistical analysis often depends on whether data are qualitative or quantitative.
+
++ **Qualitative (Categorical) Data :** A set of observations where any single observation is a word, letter, or numerical code that represents a class or category
+
++ **Quantitative (Numerical) Data :** A set of observations where any single observation is a number that represents an amount or a count 
+
+<span style="color:darkred">**Level of Measurement :**</span> specifies the extent to which a number (or word or letter) actually represents some attribute and, therefore, has implications for the appropriateness of various arithmetic operations and statistical procedure
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**i. Nominal Measurement :** Words, letters, or numerical codes of qualitative data that reflect differences in kind based on classification eg: gender
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**ii. Ordinal Measurement :** Relative standing of qualitative data that reflects differences in degree based on order 
+ 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**iii. Interval Measurement :** A quantitative measurement scale where there is order, the difference between the two variables is meaningful and equal, and the presence of zero is arbitrary. 
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**iv. Ratio Measurement :** A quantitative scale where there is a true zero and equal intervals between neighboring points. Unlike on an interval scale, a zero on a ratio scale means there is a total absence of the variable you are measuring.
+
+(NOTES: With a true zero in your scale, you can calculate ratios of values. For example, you can say that 4 children is twice as many as 2 children in a household. Similarly, 8 years is double 4 years of experience.)
+
+<span style="color:darkred">**Exploratory Data Analysis**</span>
+
+Exploratory data analysis (EDA) is the first part of your data analysis process. There are several important things to do at this stage : figuring out what to make of the data, establishing the questions you want to ask and how you’re going to frame them, and coming up with the best way to present and manipulate the data you have to draw out those important insights.
+
+<span style="color:darkred">**Confirmative Data Analysis**</span>
+
+Confirmatory Data Analysis is the part where you evaluate your evidence using traditional statistical tools such as significance, inference, and confidence.
+
+Confirmatory Data Analysis involves things like: testing hypotheses, producing estimates with a specified level of precision, regression analysis, and variance analysis.
+In this way, your confirmatory data analysis is where you put your findings and arguments to trial.
+
+# 2. Exploratory Data Analysis
+
+Exploratory Data Analysis is a process of examining or understanding the data and extracting insights or main characteristics of the data. EDA is generally classified into two methods, i.e. graphical analysis and non-graphical analysis.
+
+EDA is very essential because it is a good practice to first understand the problem statement and the various relationships between the data features before getting your hands dirty.
+
+The main reasons we use EDA:
+
++ detection of mistakes
+
++ checking of assumptions
+
++ preliminary selection of appropriate models
+
++ determining relationships among the explanatory variables
+
++ assessing the direction and rough size of relationships between explanatory and outcome variables.
+
+The main purpose behind EDA is understand your data and draw a pattern for your upcoming analysis. In this process, a researcher should feel free to investigate every idea. In other words, EDA does not have any certain frame or rules. Thus, some of your idea will be dead and some of them will be alive after this which makes it an iterative process.
+
+The easiest way of doing EDA is to use questions as a guide of your investigation. Although EDA does not have any certain rules, there are some suggestions while generating a question because you can generate large amount of quantity by asking a qualified question. It also narrows down a broad topic of interest into specific area of study.
+
+Two types question will be useful while discovering your data.
+
+What type of variation occurs within variable?
+What type of covariance occurs between variables?
+
+However, you should consider more details to develop well research questions.
+
+As data and data types, RQ can be classified into different categories based on type of research to be done, which are quantitative research, qualitative research and mixed.
+
+<span style="color:darkred">**Quantitative Research  Questions**</span>
+
+It includes the population to be studied, dependent and independent variables, and the research design to be used. They are not answerable with Yes and No which results in such questions do not have words such as Is, Are, Do, Does.
+
+It can be further categorized into three types: descriptive, comparative, and relationship.
+
+**1. Descriptive research questions** aim to measure the responses of a studys population to one or more variables or describe variables that the research will measure. These questions typically begin with what.
+
+**2. Comparative research questions** aim to discover the differences between two or more groups for an outcome variable. These questions can be causal, as well. For instance, the researcher may compare a group where a certain variable is involved and another group where that variable is not present.
+
+**3. Relationship research questions** seek to explore and define trends and interactions between two or more variables. These questions often include both dependent and independent variables and use words such as association or trends.
+
+<span style="color:darkred">**Qualitative Research  Questions**</span>
+
+These questions generally aim to discover, explain, or explore. They have also subgroups. Here are some of them.
+
++ Descriptive research questions attempt to describe a phenomenon.
++ Explanatory research questions seek to expound on a phenomenon or examine reasons for and associations between what exists.
++ Ideological research questions are used in research that aims to advance specific ideologies of a position.
+
+
+In data mining, EDA can be cross-classified into two ways.
+
+**Numerical and Graphical**
+
+**Univariate and Multivariate**
+
+Univariate means that you are investigating one variable. On the other hand, multivariate means that you are handling with two or more variables. Usually, two variables are considered in the multivariate EDA.
+
+**NOTE:** Before applying multivariate EDA, perform univariate EDA.
+
+# 3. Analysis of Cereals Dataset
+
+Today, we will conduct exploratory data analysis on the cereals dataset. Firstly, we give the information about the dataset
+
+<span style="color:darkred">**Description of Cereal Dataset**</span>
+
+**The variables of cereal data is as follows:**
+
+- Name: Name of cereal
+
+- mfr: Manufacturer of cereal
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A = American Home Food Products;
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G = General Mills
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;K = Kelloggs
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;N = Nabisco
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;P = Post
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Q = Quaker Oats
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;R = Ralston Purina
+
+- type:
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cold
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hot
+
+- calories: calories per serving
+
+- protein: grams of protein
+
+- fat: grams of fat
+
+- sodium: milligrams of sodium
+
+- fiber: grams of dietary fiber
+
+- carbo: grams of complex carbohydrates
+
+- sugars: grams of sugars
+
+- potass: milligrams of potassium
+
+- vitamins: vitamins and minerals - 0, 25, or 100, indicating the typical percentage of FDA recommended
+
+- shelf: display shelf (1, 2, or 3, counting from the floor)
+
+- weight: weight in ounces of one serving
+
+- cups: number of cups in one serving
+
+- rating: a rating of the cereals (Possibly from Consumer Reports?)
+
+<span style="color:darkred">**Application**</span>
+
+Before importing the cereal dataset, please check whether the cereal dataset is in your current working directory or not. 
+
++ To find out the current working directory: **getwd()**
+
++ To set your working directory: **setwd()**
+
+```{r}
+cereal<-read.csv("cereal2.csv",header=TRUE)
+head(cereal)
+```
+
+In order to obtain the information about the dimension of cereal dataset, `dim()` command is applied.
+
+```{r}
+dim(cereal)
+```
+
+In cereal dataset, there exist 77 observations and 16 variables. Now, let us find out the class of each variables in the dataset. You can learn class of variables in two ways
+
++ `str()` gives the class of all variables in the dataset
+
++ `class()` gives the class of the variable of interest
+
+```{r}
+str(cereal)
+```
+
+The output shows the class of the variables. At this stage, we need to be careful because if any variable has a wrong class, this will affect the whole analysis negatively.
+
+```{r}
+class(cereal$vitamins)
+```
+
+```{r}
+class(cereal$weight)
+```
+
+To check whether the class of protein is factor or not, `is.factor()` is used. 
+
+```{r}
+is.factor(cereal$protein)
+```
+
+```{r}
+is.factor(cereal$shelf)
+```
+
+The shelf variable is the display shelf relative to the floor. The levels of shelf are 1,2 and 3. There is no mathematical meaning. These levels are considered as category of the shelf. Hence, the class of shelf is wrong so let us change the class of shelf as factor.
+
+```{r}
+cereal$shelf<-as.factor(cereal$shelf)
+is.factor(cereal$shelf)
+```
+
+```{r}
+str(cereal)
+```
+
+span style="color:blue">**Descriptive Statistics**</span>
+
+The information that gives a quick and simple description of the data including mean, median, mode, minimum value, maximum value, range, standard deviation, etc.
+
++ **The central tendency** measures the “average” or the “middle” of your data. The most commonly used measures include:
+
+the mean: the average value. It’s sensitive to outliers.
+
+the median: the middle value. It’s a robust alternative to mean.
+
+and the mode: the most frequent value
+
+In R,
+
+The function mean() and median() can be used to compute the mean and the median, respectively;
+The function mfv() [in the modeest R package] can be used to compute the mode of a variable.
+
+```{r}
+mean(cereal$weight)
+```
+
+```{r}
+median(cereal$weight)
+```
+
+```{r}
+# Compute the mode
+# install.packages("modeest")
+library(modeest)
+mfv(cereal$weight)
+
+```
+ 
+The mean , median and mode of weight are equal to each other. This shows that the weight of cereals are symmetrically distributed.
+
++ **Measures of variability** gives how “spread out” the data are.
+
+Range corresponds to biggest value minus the smallest value. It gives you the full spread of the data.
+
+```{r}
+min(cereal$weight) # gives the minimum value of variable of interest
+max(cereal$weight)
+range(cereal$weight) 
+```
+
+Recall that, quartiles divide the data into 4 parts. Note that, the interquartile range (IQR) - corresponding to the difference between the first and third quartiles - is sometimes used as a robust alternative to the standard deviation.
+
+```{r}
+quantile(cereal$weight)
+```
+
+```{r}
+IQR(cereal$weight)
+```
+
+The variance represents the average squared deviation from the mean. The standard deviation is the square root of the variance. It measures the average deviation of the values, in the data, from the mean value.
+
+```{r}
+var(cereal$weight)
+sd(cereal$weight)
+```
+
+To compute an overall summary of a variable and an entire data frame, `summary()` command is used.
+
++ **Summary of a data frame:** the function summary() is automatically applied to each column. The format of the result depends on the type of the data contained in the column. For example:
+
+If the column is a numeric variable, mean, median, min, max and quartiles are returned.
+
+If the column is a factor variable, the number of observations in each group is returned.
+
+
+```{r}
+summary(cereal)
+```
+
++ **sapply(): **It’s also possible to use the function sapply() to apply a particular function over a list or vector. For instance, we can use it, to compute for each column in a data frame, the mean, sd, var, min, quantile, …
+
+```{r}
+sapply(cereal[, -c(1,2,3,13)], mean)
+```
+
+```{r}
+sapply(cereal[, -c(1,2,3,13)], min)
+```
+
+```{r}
+sapply(cereal[, -c(1,2,3,13)], var)
+```
+
+```{r}
+sapply(cereal[, -c(1,2,3,13)], quantile)
+```
+
+
++ **stat.desc() function**
+
+The function stat.desc() [in pastecs package], provides other useful statistics including:
+
+the median
+
+the mean
+
+the standard error on the mean (SE.mean)
+
+the confidence interval of the mean (CI.mean) at the p level (default is 0.95)
+
+the variance (var)
+
+the standard deviation (std.dev)
+
+and the variation coefficient (coef.var) defined as the standard deviation divided by the mean
+
+
+```{r}
+#install.packages("pastecs")
+library(pastecs)
+stat.desc(cereal[, -c(1,2,3,13)])
+```
+**Note:** 
+
+nbr.val: the number of values 
+
+nbr.null: the number of null values
+
+nbr.na: the number of missing values
+
+span style="color:blue">**Research Questions**</span>
+
+**Q1. What is the average amount of sugar in the Kelloggs?**
+
+```{r}
+mean(cereal[cereal$mfr=="K",]$sugar)
+```
+
+```{r}
+aggregate( cereal$sugar ~ mfr, data = cereal, mean)
+```
+
+The average sugar amount in kelloggs is 7.56
+
+**Q2. What is the frequency distribution of manufacturer of cereal?**
+
+```{r}
+tab<-table(cereal$mfr)
+tab
+```
+
+In order to find the frequency distribution of mfr, we apply bar graph. Bar graph is used to compare categories when you have at least one categorical or discrete variable. Each bar represents a summary value for one discrete level, where longer bars indicate higher values.
+
+```{r}
+##for uniform color barplot(tab,col="green")
+library(RColorBrewer)
+coul <- brewer.pal(5, "Set2") 
+barplot(tab,col=coul,main="bar plot of manufacturers of cereal",xlab="manufacturer of cereal",ylab="frequency")
+```
+Most of the observations belongs to the "kellogs" and "general mills". There is only one observation taken from "American Home Food Products"
+
+**Q3. What is the distribution of calories?**
+
++ A histogram is the most commonly used graph to show frequency distributions. It looks very much like a bar chart, but there are important differences between them.We use a histogram when the data are numerical
+and we want to see the shape of the data’s distribution, especially when determining whether the output of a process is distributed approximately normally
+
+In R, `hist()` command enables us to draw histogram.
+
+```{r}
+hist(cereal$calories,main="Histogram of Calories of Cereals",xlab="Calories",col="lightblue")
+```
+
+Same Histogram with different bin
+
+Bin: The bar in the histogram is called bin.
+
+```{r}
+hist(cereal$calories,main="Histogram of Calories of Cereals",xlab="Calories",col="orange", breaks =5)
+
+```
+
+It is seen that the calories of cereals is symmetrically distributed
+
++ Density Plot: A density plot is a representation of the distribution of a numeric variable. It uses a kernel density estimate to show the probability density function of the variable see more. It is a smoothed version of the histogram and is used in the same concept
+
+```{r}
+dens = density(cereal$calories)
+print(dens)
+```
+Bandwidth is a parameter used for arranging the degree of smoothness.
+
+```{r}
+plot(dens,col="purple",main="Density Plot of Calories of Cereals",type="l")
+
+```
+
+It has multimodal distribution
+
+**Q4. What is the distribution of complex carbohydrates?**
+
++ Histogram with Density plot
+
+If you would like to draw a histogram with density plot, you should use prob=T argument.
+```{r}
+hist(cereal$carbo,col="pink",main="Histogram of Complex Carbohydrates",xlab="Complex Carbohydrates",breaks = 10,prob=T)
+lines(density(cereal$carbo),col="blue",main="Density Plot of Complex Carbohydrates",type="l")
+```
+As it is seen from the grah, the complex carbonhydrates is not symmetrically distributed. 
+
++ Box Plot: It is created based on Tukeys Five Number Summary including minimum, maximum, median, first and third quartile. The box plot can be used for two main purposes,
+
+(i) To investigate the distribution of a univariate numerical ariable and checking the existence of outliers.
+
+(ii) To see the relationship between numerical variable and categorical variable with levels or compare a numerical variable with respect to a categorical variable.
+
+![Figure 1](BOX.PLOT.png)
+
+Therefore, it is suitable for both univariate and multivariate EDA.
+
+```{r}
+boxplot(cereal$carbo, main="Box plot of Complex Carbonhydrates", xlab="Complex Carbohydrates",col="lightblue")
+```
+There is an outlier in the carbonhydrate variable. This outlier ruins the symmetry of the distribution.
+
+Now, we draw box plot and histogram at the same time.
+
+```{r}
+layout(mat = matrix(c(1,2),2,1, byrow=TRUE),  height = c(1,2))
+par(mar=c(0, 4.1, 2.1, 3.1))
+boxplot(cereal$carbo,main="Box Plot and Histogram of Carat",col="pink",horizontal=TRUE,frame=F)
+par(mar=c(1, 4.1, 2.1, 3.1))
+hist(cereal$carbo,col="lightgreen",xlab="Carat",main="")
+```
+**Note:** mar – A numeric vector of length 4, which sets the margin sizes in the following order: bottom, left, top, and right. The default is c(5.1, 4.1, 4.1, 2.1).
+
+**! IMPORTANT !** Both histograms and box plots are used to explore and present the data in an easy and understandable manner. Histograms are preferred to determine the underlying probability distribution of a data. Box plots on the other hand are more useful when comparing between several data sets. They are less detailed than histograms and take up less space.
+
+**Q5) How does the manufacturer of cereal  distribute over the display shelf?**
+
+Our interest of variables are shelf and mfr. To answer this question, we draw bar graph for mfr with respect to the level of shelf.
+
+```{r}
+tab2<-table(cereal$mfr,cereal$shelf)
+tab2
+```
+
+```{r}
+library(RColorBrewer)
+coul <- brewer.pal(7, "Set2") 
+barplot(tab2, main="Manufacturer of cereal  by display shelf",
+  xlab="display shelf", col=coul,
+  legend = rownames(tab2),beside=TRUE)
+```
+On 1st shelf , most of the cereals belong to the General Mills. On 2nd shelf, the cereals of kellogs and general mills are mostly available. The cereal of Kellogs are mostly observed on the third shelf. There is no cereal belonging to the American Home Food Products on 1st and 3rd shelf.
+
+** Q6. What is the association between fat and calories?**
+
+Fat is discrete variable whereas calories is continuous variable. To investigate the association between the variables of interest, we apply jittered scatter plot..
+
+```{r}
+plot(jitter(cereal$fat),cereal$calories,main="Scatter plot of fat and calories",col="darkblue",pch=17,ylab="calories",xlab="fat")
+```
+According to the jittered scatter plot, there is positive relationship between the variables since It is seen that when the fat  increases, the calories increase. 
+
+
+
+**Q7) What do you observe with respect to the calories of cereals by their shelf placement?**
+
+When our interest the relationship between categorical variable and numerical variable, Box Plot  is probably the most commonly used chart type to compare distribution of several groups.
+
+```{r}
+boxplot(cereal$rating~cereal$shelf,main="The Boxplot of Rating by Shelf",col=colors()[c(25,35,45)],xlab="Manufacturer of cereal",ylab="Calories",ylim=c(0,100))
+
+legend("topleft", legend = levels(cereal$shelf) , 
+    col=colors()[c(25,35,45)] , bty = "n", pch=20 , pt.cex = 2, cex = 1, horiz = F, inset = c(0.01, 0.01))
+```
+
+The boxplot above graphically represents the distribution of rating according to shelf.By separating the data in to categories for the shelf placement, we can quickly see that there are outliers for ratings on each shelf. This shows that the top shelf has the highest median rating count as well as the cereal with the highest rating. The distribution of rating on shelf 3 is also right skewed. Cereals with the lowest ratings are found on shelf 2. The boxplot of shelf two indicates a normal distribution. When outliers are excluded, the cereal with the highest rating (excluding outliers ) is found on shelf 1.
+
+**Q8) What do you observe with respect to the calories of cereals by their shelf placement and type?**
+
+```{r}
+my.box<-boxplot(calories ~ type*shelf , data=cereal,
+        boxwex=0.7 , ylab="Calories",
+        main="The Box Plot of Calories by Type and Shelf" , 
+        col=c("aquamarine4" , "orange2") ,  
+        xaxt="n",ylim=c(0,200))
+
+# To add the label of x axis
+my.names <- sapply(strsplit(my.box$names , '\\.') , function(x) x[[2]] )
+my.names <- my.names[seq(1 , length(my.names) , 2)]
+axis(1, 
+     at = seq(1.5 , 6 , 2), 
+     labels = my.names , 
+     tick=FALSE , cex=0.3)
+
+# Add the grey vertical lines
+for(i in seq(0.5 ,10 , 2)){ 
+  abline(v=i,lty=1, col="grey")
+}
+
+# Add a legend
+legend("topleft", legend = c("Hot", "Cold"), 
+       col=c("aquamarine4" , "orange2"),
+       pch = 18, bty = "o", pt.cex = 1.5, cex = 1,  horiz = F, inset = c(0.05, 0.025))
+```
+In a short way, the median calories for each shelf are close to each other. Only one of them have outlier observations. The data is not large data set so it is not useful. This type of comparison of two categorical variable and one numeric variable is more appropriate for large data set.  Next week, we will give the more information about this.
+
+Have a nice weekend
+
+![](https://media.giphy.com/media/1APaqOO5JHnWKLc7Bi/giphy.gif)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

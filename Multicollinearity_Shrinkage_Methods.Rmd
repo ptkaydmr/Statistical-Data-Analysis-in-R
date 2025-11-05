@@ -1,0 +1,514 @@
+---
+title: "Recitation 4 (STAT412)"
+author: "Aydemir, P."
+date: '2022-04-08'
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# Summary
+
+## Some Problems Appear in Data
+
+<span style="color:darkred"> **1. Multicollinearity**</span> 
+
+
++ Linear Regression is a linear approach for modelling the relationship between a scalar response and one or more exploratory variables which are also known as dependent and independent variables. 
+
++ The equation for multiple linear regression model is 
+
+$y= \beta_0 +\beta_1x_1 +...+ \beta_kx_k$
+
++ Multiple Linear Regression is based on the following assumptions:
+
+(i) The dependent and independent variables are highly correlated and there exists a linear relationship between the dependent variable and independent variables.
+
+(ii) The residuals should be independently and normally distributed with 0 mean
+
+(iii) The residuals have constant variance (Homoscedasticity)
+
+(iii) The independent variables are not correlated with each other (Multicollinearity)
+
+**Multicollinearity** is the condition that the existence of highly correlated independent variables each other in the regression. Multicollinearity makes the model unstable and vary a lot given a small change in the data or model
+
+Multicollinearity causes the following two basic types of problems:
+
+- The coefficient estimates can swing wildly based on which other independent variables are in the model. The coefficients become very sensitive to small changes in the model.
+
+- Multicollinearity reduces the precision of the estimated coefficients, which weakens the statistical power of your regression model. You might not be able to trust the p-values to identify independent variables that are statistically significant.
+
+<span style="color:red"> **How to detect the existence of Multicollinearity?**</span> 
+
+1. Correlation matrix: High correlation between two independent variable causes multicollinearity
+
+2. Removing or adding predictor/s to the model: When you remove or add a independent variable or independent variables to the model, if there is sharp change in the value of coefficients, this can be indicator of the existence of Multicollinearity
+
+2. The Variance Inflation Factor (VIF): VIF measures how much the variance of an estimated regression coefficient rises when your predictors are connected. If no association exists, the VIF will be 1. As a result, the higher the number, the more connected the two variables are. 	If VIF>10, there exists multicollinearity
+
+<span style="color:red"> **How to deal with Multicollinearity?**</span> 
+
+**1. Removing Variable:**Removing some variables that are highly correlated to others and leaving the more significant ones in the set
+
+**2. Variable Transformation:**Transforming some of the variables to make them less correlated but still maintain their feature
+
+**3. Principle Component Analysis:**Principal Component Analysis(PCA) is commonly used to reduce the dimension of data by decomposing data into a number of independent factors
+
+**4. Shrinkage or Regularization Method:**Ridge Regression, LASSO and Elastic Net
+
+<span style="color:blue"> **The Bias-Variance Trade-off**</span> 
+
+In statistics, there are two critical characteristics of estimators to be considered: 
+
+**Bias** is the difference between the average prediction of the model and the correct value. Model with high bias pays over very little attention to the training data and oversimplifies the model. It always leads to high error on training and test data. 
+
+**Variance** is the variability of model prediction for a given data point or  value which tells us spread of out data. Model wit high varance pays a lot of attention to training data and does not generalize on the data which it has not seen before.
+
+Clearly, both bias and variance can harm the model’s predictive performance if they are too large. The linear regression, however, tends to suffer from variance, while having a low bias. This is especially the case if there are many predictive features in the model or if they are highly correlated with each other. This is where regularization methods come to rescue. They allow reducing the variance at the cost of introducing some bias, ultimately reducing the total error of the model.
+
+<span style="color:darkred"> **Ridge Regression**</span> 
+
+Ridge regression shrinks the regression coefficients, so that variables, with minor contribution to the outcome, have their coefficients close to zero.
+
+The shrinkage of the coefficients is achieved by penalizing the regression model with a penalty term called L2-norm, which is the sum of the squared coefficients
+
+In Ridge Regression, the Linear Regression loss function is augmented in such a way to not only minimize the sum of squared residuals but also to penalize the size of parameter estimates. In other words, Ridge regression is similar to least squares except that the coefficients are estimated by minimizing a slightly different quantity. Ridge regression, like OLS, seeks coefficient estimates that reduce SSE, however they also have a shrinkage penalty when the coefficients come closer to zero. 
+
+$L_{ridge}(\hat{\beta})=\sum(y_i-x_i^T\hat{\beta})^2 + \lambda\sum(\hat{\beta}_i^2)=||y-X\hat{\beta}||^2+\lambda||\hat{\beta}^2||^2$
+
+where $\lambda$ is penalty parameter.This penalty has the effect of shrinking the coefficient estimates towards zero. A parameter, $\lambda$ , controls the impact of the shrinking. $\lambda = 0$  will behave exactly like OLS regression.
+
+Solving this minimization problem results in an analytical formula for the $\beta$'s:
+
+$\hat{\beta}^{ridge}=(X^TX+\lambda I)^{-1}X^Ty$.
+
+The penalty term $\lambda$ is a hyperparameter to be chosen: the larger its value, the more are the coefficients shrunk towards zero. This leads to decrease variance, but increased bias. Regular OLS regression is fixed with high variance, but no bias. However, the lowest test MSE tends to occur at the intercept between variance and bias. Thus, by properly tuning $\lambda$ and acquiring less variance at the cost of a small amount of bias, we can find a lower potential MSE.
+
+Ridge regression works best in situations for least squares estimates have high variance. Ridge regression is also much more computationally efficient that any subset method, since it is possible to simultaneously solve for all values of $\lambda$.
+
+Although ridge regression is very efficient tool against multicollinearity, it has one important drawback. It includes all predictors in the model. Although the penalty term will set many of them close to zero, but never exactly equals to zero.  This is not generally a problem for prediction accuracy, but it can make the model more difficult to interpret the results. Hence, we can consider another technique.
+
+<span style="color:darkred"> **Least Absolute Shrinkage and Selection Operator (LASSO)**</span> 
+
+Lasso, or Least Absolute Shrinkage and Selection Operator, is very similar in spirit to Ridge Regression. It also adds a penalty for non-zero coefficients to the loss function, but unlike Ridge Regression which penalizes the sum of squared coefficients (the so-called L2 penalty), LASSO penalizes the sum of their absolute values (L1 penalty). As a result, for high values of $\lambda$, many coefficients are exactly zeroed under LASSO, which is never the case in Ridge Regression.
+
+The important difference between Ridge regression and LASSO is how they tackle the issue of multicollinearity between the features. In Ridge Regression, the coefficients of correlated variables tend to be similar, while in LASSO one of them is usually zeroed and the other is assigned the entire impact. Because of this, Ridge Regression is expected to work better if there are many large parameters of about the same value, i.e. when most predictors truly impact the response. LASSO, on the other hand, is expected to come on top when there are a small number of significant parameters and the others are close to zero, i.e. when only a few predictors actually influence the response.
+
+LASSO’s loss function looks as follows:
+$L_{LASSO}(\hat{\beta})=\sum(y_i-x_i^T\hat{\beta})^2 + \lambda\sum|\hat{\beta}_i|$
+
+Unlike in Ridge Regression, this minimization problem cannot be solved analytically. Fortunately, there are numerical algorithms able to deal with it
+
+<span style="color:darkred"> **Elastic Net**</span> 
+
+Elastic Net first emerged as a result of critique on LASSO, whose variable selection can be too dependent on data and thus unstable. Its solution is to combine the penalties of Ridge Regression and LASSO to get the best of both worlds. Elastic Net aims at minimizing the loss function that includes both the L1 and L2 penalties:
+
+$L_{elastic}(\hat{\beta})=\frac{\sum(y_i-x_i^T\hat{\beta})^2}{2n}  + \lambda(\frac{1-\alpha}{2}\sum(\hat{\beta}_i^2) +  \frac{\alpha}{2}\sum|\hat{\beta}_i|$
+
+where $\alpha$ is the mixing parameter between Ridge Regression (when it is zero) and LASSO (when it is one).
+
+<span style="color:darkred"> **2. Confounding**</span> 
+
+Confounding variables or confounders are often defined as the variable that causally influences the dependent variable and is associated with the independent variable . A confounder is an extraneous variable whose presence affects the variables being studied so that the results do not reflect the actual relationship between the variables under study.
+
+**Example of a confounding variable**
+
+You collect data on sunburns and ice cream consumption. You find that higher ice cream consumption is associated with a higher probability of sunburn. Does that mean ice cream consumption causes sunburn?
+Here, the confounding variable is temperature: hot temperatures cause people to both eat more ice cream and spend more time outdoors under the sun, resulting in more sunburns.
+
+![](https://cdn.scribbr.com/wp-content/uploads/2020/05/confounding-variables.png){width="75%"}
+
+To ensure the internal validity of your research, you must account for confounding variables. If you fail to do so, your results may not reflect the actual relationship between the variables that you are interested in.For instance, you may find a cause-and-effect relationship that does not actually exist, because the effect you measure is caused by the confounding variable (and not by your independent variable).
+
+In other words, a confounding variable is an important variable that should be included in the predictive model but you omit it.Naive interpretation of such models can lead to invalid conclusions.
+
+If the result of an analysis differ depending on whether or not a variable is included in the analysis, we say that there is confounding. To check confounding, we can use  multiple linear regression. After adding a variable that we think that it is confounding, if the coefficients in the regression change too much, then the added variable is confounding variable.
+
+**How to reduce the impact of confounding variables**
+
+There are several methods of accounting for confounding variables. You can use the following methods when studying any type of subjects—humans, animals, plants, chemicals, etc.
+
++ In restriction, you restrict your sample by only including certain subjects that have the same values of potential confounding variables.
+
++ In matching, you match each of the subjects in your treatment group with a counterpart in the comparison group. The matched subjects have the same values on any potential confounding variables, and only differ in the independent variable.
+
++ In statistical control, you include potential confounders as variables in your regression.
+
++ In randomization, you randomly assign the treatment (or independent variable) in your study to a sufficiently large number of subjects, which allows you to control for all potential confounding variables.
+
+# Application
+
+Today, we will use the dataset fat available in the library(faraway)
+
+**Data Description**
+
+The data set contains several physical measurements of 252 males. Most of the variables can be measured with a scale or tape measure.
+
+Data frame with 252 observations on the following 19 variables.
+
+The data were generously supplied by Dr. A. Garth Fisher, Human Performance Research Center, Brigham Young University, Provo, Utah 84602, who gave permission to freely distribute the data and use them for non-commercial purposes. Reference to the data is made in Penrose, et al. (1985).
+
+Variables:
+
++ brozek – Percent body fat using Brozek’s equation, 457/Density - 414.2
+
++ siri – Percent body fat using Siri’s equation, 495/Density - 450
+
++ density – Density (gm/cm^2)
+
++ age – Age (yrs)
+
++ weight – Weight (lbs)
+
++ height – Height (inches)
+
++ adipos – BMI Adiposity index = Weight/Height^2 (kg/m^2)
+
++ free – Fat Free Weight = (1 - fraction of body fat) * Weight, using Brozek’s formula (lbs)
+
++ neck – Neck circumference (cm)
+
++ chest – Chest circumference (cm)
+
++ abdom – Abdomen circumference (cm) “at the umbilicus and level with the iliac crest”
+
++ hip – Hip circumference (cm)
+
++ thigh – Thigh circumference (cm)
+
++ knee – Knee circumference (cm)
+
++ ankle – Ankle circumference (cm)
+
++ biceps – Extended biceps circumference (cm)
+
++ forearm – Forearm circumference (cm)
+
++ wrist – Wrist circumference (cm) “distal to the styloid processes”
+
+The variable of interest is brozek variable. Remainings are predictors. Our main interest is to explore the relationship between brozek variable and the other variables by applying MLR.
+
+Let us firstly look the first 6 observations of fat dataset.
+
+```{r}
+#install.packages("faraway")
+library(faraway)
+head(fat)
+```
+Now, we will check whether there exist missing value or not.
+
+```{r}
+sum(is.na(fat))
+
+```
+
+There is no missing cases in the data
+
+Let us look the class of each variable to check if there is a mistake in data or not
+
+```{r}
+str(fat)
+```
+
+All variables except age are numerical variables. There is no categorical variable. It seems that there is no mistake in data structure. Now, let us look the descriptive statistics of each variable
+
+```{r}
+summary(fat)
+```
+
+For example, min value of biceps is 24.80 , max value of biceps is 45. Mean and median values of biceps are very close to each other so it can be said that biceps are symmetrically distributed (To ensure this interpretation, draw histogram).
+
+There is no categorical variable in fat dataset. This is good for us since out interest is to deal with multicollinearity in this lecture. In this analysis, we do not use "siri", "density" and "free" variable. Now, we drop this variables from the data
+
+```{r}
+fat2<-fat[,-c(2,3,8)]
+```
+
+Now, let us calculate the correlation of coefficient matrix and draw scatter plot between Predictors.
+
+Correlation is a statistic that measures the degree to which two variables move in relation to each other. Large correlation is an indication of multicollinearity. To calculate correlation, `cor()` function is implemented
+
+```{r}
+corr<-cor(fat2)
+corr
+```
+
+The output is called as correlation matrix having symmetry property. As it is seen from the table, the model has several predictors having large correlation between each other. For example, the correlation between **hip** and **thigh** is 0.896 which indicates almost perfect linear relationship among the variables. 
+
+You can visualize this matrix to observe the relationships easily. 
+
+```{r}
+library(corrplot)
+corrplot(corr)
+```
+In this plot, the dark blue circle tells us that there is high and positive correlation between two variable. For example, the predictor weight and the predictor hip have dark blue circle. This is indicator of high correlation between these variables. Hence, the plot shows that the model has several predictors having large correlation between each other.
+
+Also, you can draw a scatter plot of matrix with the corresponding correlation values between the variables. There are several way to do this, some of them are given below.
+
+Note that the scatter plot matrix is an efficient tool especially you have $p<10$, where $p$ is the number of numerical variables
+
+```{r}
+library(GGally)
+ggpairs(fat2,title="Correlogram with ggpairs()")
+```
+
+```{r}
+#install.packages("PerformanceAnalytics")
+library(PerformanceAnalytics)
+chart.Correlation(fat2)
+```
+
+Despite the output is not clear, we can still say that there are several predictors having strong relationship. This indicates that the linear regression model for fat data suffers from the multicollinearity.
+
+```{r}
+model<-lm(brozek~.,data=fat2)
+summary(model)
+```
+
+We can say that the model is significant on the average. (**pvalue: < 2.2e16**) 
+
+The 73.4% of the variability of salary can be explained by the predictors. (Look at Adjusted R Squared Values). 
+
+Neck, apdom, forearm and wrist are the significant predictors due to having p-value being less than 0.05.
+
+
+Continue to seek the multicollinearity in the model via informal ways
+
+**(i) Removing one or more than predictor from the model**
+
+When you remove one or more than one predictor from the model, you observe a sharp change for the coefficents of the predictors. You might have a multicollinearity problem.
+
+For example, let us drop neck variable from the model
+
+```{r}
+model2<-lm(brozek~. -neck,data=fat2)
+summary(model2)
+```
+
+
+If you look at the summary table of **model1**, you can see that the coefficient fo **weight** is **-0.081** and the weight is not significant variable. However,  when we remove the **neck** variable from the model, the corresponding coefficient for **weight** is **-0.10** and it becomes **significant**. There is no sharp change in the coefficient after dropping the neck variable, but there is problem in the significance of the coefficient. Now, let us look the variance inflation factor of the variable.
+
+```{r}
+library(car)
+vif(model)
+```
+
+Some VIF values of the predictors are higher than 10. For example, we have a VIF values which is 33. Hence, it can be concluded that the model suffers from a multicollinearity problem seriously. 
+
+After detecting the existence of multicollinearity, let us handle the multicollinearity. In previous course, you learn some methods such as transformation, removing variable, principal component analysis to overcome multicollinearity. In this lecture, we will deal with the multicollinearity by applying Shrinkage method, Ridge Regression, LASSO and Elastic net.
+
+**Shrinkage Methods**
+
+The standard linear model (or the ordinary least squares method) performs poorly in a situation, the existence of multicollinearity. When there exists multicollinearity in the model,the coefficients of variables are not stable so the variance of the coefficients can be high. To overcome this, a better alternative is the penalized regression allowing to create a linear regression model that is penalized by adding a constraint in the equation. This is also known as shrinkage or regularization methods.
+
+The consequence of imposing this penalty, is to reduce (i.e. shrink) the coefficient values towards zero. This allows the less contributive variables to have a coefficient close to zero or equal zero.
+
+Note that, the shrinkage requires the selection of a tuning parameter (lambda) that determines the amount of shrinkage.
+
+We will now perform ridge regression and LASSO and Elastic Net in order to predict brozek on the fat2 data.
+
+**Ridge Regression**
+
+We will use the ```glmnet``` package in order to perform ridge regression. The main function in this package is ```glmnet()```, which can be used to fit ridge regression models, lasso models, and more. This function has slightly different syntax from other model fitting functions that you have seen so far. 
+
+```{r}
+library(tidyverse)
+library(caret)
+library(glmnet)
+```
+
+In particular, we must pass in an **x matrix** as well as a **y vector**, and we do not use the **y ~ x** syntax. 
+
+```{r}
+#we need to define the model equation
+X <- model.matrix(brozek ~., data=fat2)[,-1]
+#and the outcome
+Y <- fat2[,"brozek"] 
+```
+
+The ```model.matrix()``` function is particularly useful for creating x, not only does it produce a matrix corresponding to the all predictors but it also automatically transforms any qualitative variables into dummy variables.
+
+The latter property is important because ```glmnet()``` can only take numerical, quantitative inputs.
+
+The ```glmnet()``` function has an alpha argument that determines what type of model is fit. If **alpha=0** then a ridge regression model is fit.
+
+```{r}
+grid =10^ seq (10,-4, length =100)
+model.ridge =glmnet (X,Y,alpha =0, lambda =grid)
+```
+
+By default the ```glmnet()``` function performs ridge regression for an automatically selected range of $\lambda$ values. However, here we have chosen to implement the function over a grid of values ranging from $\lambda$ = $10^{3}$ to  $\lambda$ = $10^{-3}$, essentially covering the full range of scenarios from the null model containing only the intercept, to the least squares fit. 
+
+Note that by default, the ```glmnet()``` function standardizes the variables so that they are on the same scale. To turn off this default setting, use the argument ```standardize=FALSE```
+
+Associated with each value of $\lambda$ is a vector of ridge regression coefficients, stored in a matrix that can be accessed by ```coef()```.
+
+```{r}
+dim(coef(model.ridge))
+```
+
+We expect the coefficient estimates to be much smaller, in terms of $L_2$ norm(which is the sum of the squared coefficients), when a large value of $\lambda$ is used, as compared to when a small value of $\lambda$ is used. For example, let us look the 30th value of $\lambda$ and corresponding coefficients. 
+
+```{r}
+model.ridge$lambda[30]
+```
+
+```{r}
+coef(model.ridge)[,30]
+```
+
+Similarly, let us look 70th value of $\lambda$ and corresponding coefficients.
+
+```{r}
+model.ridge$lambda[70]
+
+```
+
+```{r}
+coef(model.ridge)[,70]
+
+```
+
+It is inferred from the output that as $\lambda$ increases to infinite, the impact of the shrinkage penalty grows, and the ridge regression coefficients will get close zero.
+
+Now, we have 100 times $\lambda$ values, and 100 models. How to find the best $\lambda$ values.  Cross validation is perhaps the simplest and most widely used method for that task.  ```cv.glmnet``` is the main function to do cross validation here, along with various supporting methods such as plotting and prediction. We still act on the sample data loaded before.
+
+```{r}
+#library(glmnet)
+set.seed(412)
+cv.lambda <- cv.glmnet(x=X, y=Y, alpha = 0,lambda = grid) 
+# Display the best lambda value
+cv.lambda$lambda.min
+```
+
+The optimum $\lambda$ value for the model is 0.0486. In other words, the $\lambda$ value where the model error is minimum is 0.0486.
+
+```{r}
+plot(cv.lambda)
+```
+The $\lambda$ value having low MSE is around $-3$ ( which is log(0.0486)). After deciding the best lambda value, let us find the coefficient of the model
+
+```{r}
+# Fit the final model on the training data
+model.ridge <- glmnet(X, Y, alpha = 0, lambda = cv.lambda$lambda.min)
+# Display regression coefficients
+coef(model.ridge)
+```
+
+
+Although ridge regression is very efficient tool against multicollinearity, it has one important drawback. It includes all predictors in the model. Although the penalty term will set many of them close to zero, but never exactly equals to zero.  This is not generally a problem for prediction accuracy, but it can make the model more difficult to interpret the results. Hence, we can consider another technique
+
+**LASSO**
+
+LASSO stands for Least Absolute Shrinkage and Selection Operator. It shrinks the regression coefficients toward zero by penalizing the regression model with a penalty term called $L_1$-norm, which is the sum of the absolute coefficients.
+
+One obvious advantage of LASSO over ridge regression, is that it produces simpler and more interpretable models that incorporate only a reduced set of the predictors.
+
+```{r}
+model.lasso<-glmnet(X,Y,alpha=1,lambda=grid)
+plot(model.lasso)
+```
+
+We can see from the coefficient plot that depending on the choice of tuning parameter, some of the coefficients will be exactly equal to zero. We now perform cross validation and compute the associated test error.
+
+```{r}
+set.seed(412)
+cv.lasso<-cv.glmnet(X,Y,alpha=1,lambda=grid)
+cv.lasso$lambda.min
+```
+
+The optimum $\lambda$ value for the model is 0.025. That is, the $\lambda$ value having minimum MSE is 0.025
+
+
+```{r}
+plot(cv.lasso)
+```
+
+After finding the optimal $\lambda$ value, let us find the coefficients of the predictors.
+```{r}
+best.lasso<-glmnet(X,Y,alpha=1,lambda=cv.lasso$lambda.min) #best LASSO
+coef(best.lasso)
+```
+
+
+**Elastic Net**
+Elastic Net produces a regression model that is penalized with both the L1-norm and L2-norm. The consequence of this is to effectively shrink coefficients (like in ridge regression) and to set some coefficients to zero (as in LASSO).
+
+The elastic net regression can be easily computed using ```caret``` package.
+
+We use ```caret``` to automatically select the best tuning parameters alpha and lambda. The caret packages tests a range of possible alpha and lambda values, then selects the best values for lambda and alpha, resulting to a final model that is an elastic net model.
+
+Here, we’ll test the combination of 10 different values for alpha and lambda. This is specified using the option tuneLength.
+
+The best alpha and lambda values are those values that minimize the cross-validation error 
+
+```{r}
+# Build the model using the training set
+library(caret)
+set.seed(12)
+model.el <- train(brozek ~., data = fat2, method = "glmnet",
+  trControl = trainControl("cv", number = 10),
+  tuneLength = 10
+)
+# Best tuning parameter
+model.el$bestTune
+```
+```{r}
+# Coefficient of the final model. You need
+# to specify the best lambda
+coef(model.el$finalModel, model.el$bestTune$lambda)
+```
+
+**Confounding Example**
+
+Confounding variables or confounders are often defined as the variables correlate (positively or negatively) with both the dependent variable and the independent variable . A confounder is an extraneous variable whose presence affects the variables being studied so that the results do not reflect the actual relationship between the variables under study.
+
+
+```{r}
+example2<-read.csv("ex2.csv",header=T,sep=",")
+head(example2)
+```
+
+Now, I wanna start a simple linear regression model, where the dependent variable is the house sale price and the independent variable is the Lot size in square feet.
+
+```{r}
+model1<-lm(formula = SalePrice ~ LotArea, data = example2)
+summary(model1)
+```
+
+We found a parameter estimate of 2.1 for Lot size in square feet, which can be interpreted to mean that for every one unit increase in Lot size in square feet, we expect the house price to increase by 2.1 USD, on average.
+
+Now, I will include other predictors which are overall quality. Then, fit a multiple linear regression. 
+
+```{r}
+model2<-lm(formula = SalePrice ~ LotArea + OverallQual , data = example2)
+summary(model2) #see the details
+```
+
+We found a parameter estimate for Lot size in square feet of 1.450, which can be interpreted to mean that for every 1 unit increase in Lot size in square feet, we expect the house price to to increase by 1.450 USD, adjusting for overall quality.
+
+When we compare the outputs from model 1 and model 2, we see that there is a change for the coefficient of the lot area. Lets count the this change in terms of percentage. If the change in percentage exceeds 10%, then we can say that overall quality is a confounding factor that should be considered in the model. 
+
+
+```{r}
+Percentage_Change = (model1$coefficients[2] - model2$coefficients[2])/model1$coefficients[2]*100
+Percentage_Change
+```
+
+Since the percentage change is 30.94%, which is greater than 10%, this indicates that the association between house price and Lot size in square feet is confounded by overall quality. 
+Also, adding those variables to the model the R square increase from 0.07 to 0.658, which means that these new variables are explaining approximately 66% of the variance in the house sale price.
+
+Since confounding is present, we should present the results from the adjusted analysis
+
+
+
+
+
+
+
+
+
+
+
+
+

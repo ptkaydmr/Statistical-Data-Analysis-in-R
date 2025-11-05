@@ -1,0 +1,664 @@
+---
+title: "Recitation 7"
+author: "STAT 412"
+date: "29 April 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# 1. Handling Missing Data
+
+<span style="color:darkred"> **Multiple Imputation**</span> 
+
+Multiple Imputation (MI) is a statistical technique for handling missing data. The key concept of MI is to use the distribution of the observed data to estimate a set of plausible values for the missing data. 
+
+The benefit of the multiple imputations is that restoring the natural variability of the missing values incorporates the uncertainty due to the missing data, which results in a valid statistical inference. 
+
+**List of R Packages**
+
+- MICE
+
+- Amelia
+
+- missForest
+
+- Hmisc
+
+- mi
+
+<span style="color:red">**MICE package**</span> 
+
+MICE (Multivariate Imputation via Chained Equations) is one of the commonly used package by R users. Creating multiple imputations as compared to a single imputation (such as mean) takes care of uncertainty in missing values.
+
+MICE assumes that the missing data are Missing at Random (MAR), which means that the probability that a value is missing depends only on observed value and can be predicted using them. It imputes data on a variable by variable basis by specifying an imputation model per variable.
+
+**For example:** 
+
+Suppose we have $X_1, X_2, ...,X_k$ variables. If X1 has missing values, then it will be regressed on other variables $X_2$ to $X_k$. The missing values in $X_1$ will be then replaced by predictive values obtained. Similarly, if $X_2$ has missing values, then $X_1$, $X_3$ to $X_k$ variables will be used in prediction model as independent variables. Later, missing values will be replaced with predicted values.
+
+By default, linear regression is used to predict continuous missing values. Logistic regression is used for categorical missing values. Once this cycle is complete, multiple data sets are generated. These data sets differ only in imputed missing values. Generally, it’s considered to be a good practice to build models on these data sets separately and combining their results.
+
+Precisely, the methods used by this package are:
+
+- PMM (Predictive Mean Matching) — For numeric variables
+
+- logreg(Logistic Regression) — For Binary Variables( with 2 levels)
+
+- polyreg(Bayesian polytomous regression) — For Factor Variables (>= 2 levels)
+
+- Proportional odds model (ordered, >= 2 levels)
+
+Let’s understand it practically now.
+
+Today we will use "simul.txt" dataset. The medical survey researchers were interested in the factors that affect the systolic blood pressure of patient. In this framework, the research team randomly collect the information about 250 patients. In this purpose, the collected dataset consists of 7 variables which are age, gender, cholesterol amount, systolicBP, BMI, smoking and
+education level.
+
+```{r}
+dat <- read.table("simul.txt",header=TRUE)
+head(dat)
+```
+
+Check the data for missing values.
+
+```{r}
+colSums(is.na(dat))
+```
+
+Since there are no missings, I will add some NA in the dataset, but before I will duplicate original dataset to evaluate the accuracy of imputation later.
+```{r}
+original<-dat
+```
+
+Now I will add some missings in few variables. To create missing value, we use `prodNA()` function in `missForest` package. 
+
+`noNA` argument in the function gives proportion of missing values w.r.t. the number of entries of 'x'. Let us create missing values for
+age, cholesterol, bmi, smoking and education
+
+```{r}
+library(missForest)
+set.seed(412)
+dat2 <- prodNA(dat[,c(1,3,5,6,7)], noNA = 0.075)
+dat3<-data.frame(dat2,dat[,c(2,4)])
+head(dat3)
+```
+Confirm the presence of missings in the dataset
+
+```{r}
+sapply(dat3, function(x) sum(is.na(x)))
+
+```
+
+Age contains 14 missing values, cholosterol has 17 missing values, BMI contains 18 missing cases, Smoking has 20 missing cases and education has 24 missing values. Now, let us look the class of each variable in the dataset
+```{r}
+str(dat3)
+```
+
+Some variables have wrong class so let us change the class of these variables using pipe operator
+```{r}
+library(dplyr) 
+dat4 <- dat3 %>% mutate(
+  Smoking = as.factor(Smoking),
+  Education = as.factor(Education),
+  Gender = as.factor(Gender)
+)
+str(dat4)
+```
+
+Everything looks OK, so let's proceed with visualization of missing values and imputation using `aggr()` function in `VIM` package
+
+```{r}
+library(VIM)
+aggr_plot <- aggr(dat4, col=c('navyblue','red'), numbers=TRUE, sortVars=TRUE, labels=names(dat4), cex.axis=.7, gap=3, ylab=c("Histogram of missing data","Pattern"))
+```
+The plot helps us understanding that 72% of the samples are not missing any information, 9% are missing Education, and the remaining ones show other missing patterns. Through this approach the situation looks a bit clearer in my opinion.
+
+Another (hopefully) helpful visual approach is a special box plot
+```{r}
+marginplot(dat4[c(1,2)])
+```
+Obviously here we are constrained at plotting 2 variables at a time only, but nevertheless we can gather some interesting insights.
+
+The red box plot on the left shows the distribution of Cholesterol with Age while the blue box plot shows the distribution of the remaining datapoints. Likewhise for the Age box plots at the bottom of the graph.
+
+If our assumption of MCAR data is correct, then we expect the red and blue box plots to be very similar.
+
+**Imputing the missing data using `mice` package**
+
+Now that the dataset is ready for imputation, we will call the mice package. The code below is standard and you don't need to change anything besides the dataset name.
+
+A couple of notes on the parameters:
+
+- m=5 refers to the number of imputed datasets. Five is the default value.
+
+- maxit refers to no. of iterations taken to impute missing values
+
+- meth refers to the imputation method 
+
+```{r}
+library(mice)
+init = mice(dat4, maxit=0) 
+init
+```
+
+
+```{r}
+meth = init$method # shows the method of imputation for each variable
+meth
+```
+
+```{r}
+predM = init$predictorMatrix
+predM
+```
+
+
+To impute the missing values, mice package use an algorithm in a such a way that use information from other variables in the dataset to predict and impute the missing values. Therefore, you may not want to use a certain variable as predictors. For example, the ID variable does not have any predictive value.
+
+The code below will remove the variable as a predictor but still will be imputed. Just for illustration purposes, I select the BMI variable to not be included as predictor during imputation.
+
+```{r}
+predM[, c("BMI")]=0
+predM
+```
+
+If you want to skip a variable from imputation use the code below. This variable will be used for prediction.
+
+```{r}
+meth[c("Age")]=""
+meth
+```
+
+Now let specify the methods for imputing the missing values. There are specific methods for continues, binary and ordinal variables. I set different methods for each variable. You can add more than one variable in each method. 
+For example, to impute the missing value of the cholesterol, we will prefer to use Lasso Linear regression
+
+```{r}
+meth[c("Cholesterol")]="lasso.norm" 
+meth
+```
+
+Now it is time to run the multiple (m=5) imputation except for Age and without the predictors BMI
+```{r}
+set.seed(103)
+imputed.wo.age = mice(dat4, method=meth, predictorMatrix=predM, m=5)
+```
+
+Create a dataset after imputation.
+
+```{r}
+imputed <- complete(imputed.wo.age)
+```
+
+Check for missings in the imputed dataset.
+
+```{r}
+colSums(is.na(imputed))
+```
+
+Now it is time to run the multiple (m=5) imputation for all variables having missing cases
+
+```{r}
+init2 = mice(dat4, maxit=0) 
+meth2 = init2$method
+predM2 = init2$predictorMatrix
+```
+
+```{r}
+set.seed(103)
+imputed = mice(dat4, method=meth2, predictorMatrix=predM2, m=5)
+```
+
+```{r}
+imputed <- complete(imputed)
+colSums(is.na(imputed))
+```
+
+```{r}
+head(imputed)
+```
+Let us compare the descriptive statistics of original dataset and imputed dataset
+```{r}
+original$Gender<-as.factor(original$Gender)
+original$Smoking<-as.factor(original$Smoking)
+original$Education<-as.factor(original$Education)
+summary(original)
+```
+
+```{r}
+summary(imputed)
+```
+It can be concluded that the descriptive statistics of imputed dataset and original dataset are close to each other
+
+<span style="color:red">**missForest package**</span> 
+
+`missForest()` function  is used to impute missing values particularly in the case of mixed-type data. It can be used to impute continuous and/or categorical data including complex interactions and nonlinear relations. 
+
+- It is an implementation of random forest algorithm (a non parametric imputation method applicable to various variable types).
+
+- It builds a random forest model for each variable. Then it uses the model to predict missing values in the variable with the help of observed values. 
+
+**Note:**Tuning parameters are 
+
+`mtry` refers to the number of variables being randomly sampled at each split.
+
+`ntree` refers to number of trees to grow in the forest.
+
+You can prefer to use default argument  or you can decide the argument values
+
+```{r}
+library(missForest)
+dat5.imp<-missForest(dat4,)
+dat.imp<-dat5.imp$ximp
+head(dat.imp)
+
+```
+```{r}
+summary(dat.imp)
+```
+
+```{r}
+summary(original)
+```
+
+<span style="color:red">**Hmisc package**</span> 
+
+- `impute()` function imputes missing value using user defined statistical method (mean, max, mean). It’s default is median.
+
+```{r}
+colnames(is.na(dat4))
+```
+
+```{r}
+# impute with mean value
+library(Hmisc)
+dat4$imputed_chol <- with(dat4, impute(Cholesterol, mean))
+summary(dat4)
+```
+
+```{r}
+# impute with random value
+dat4$imputed_age <- with(dat4, impute(Age, "random"))
+summary(dat4)
+### could also use min, max, median to impute missing value
+```
+
+- `aregImpute()` allows mean imputation using additive regression, bootstrapping, and predictive mean matching.
+
+1. In bootstrapping, different bootstrap resamples are used for each of multiple imputations. Then, a flexible additive model (non parametric regression method) is fitted on samples taken with replacements from original data and missing values (acts as dependent variable) are predicted using non-missing values (independent variable).
+
+2. it uses predictive mean matching (default) to impute missing values. Predictive mean matching works well for continuous and categorical (binary & multi-level) without the need for computing residuals and maximum likelihood fit.
+
+```{r}
+reg.imp <- aregImpute(~ Age + Cholesterol + BMI + Smoking + Education , data = dat4, n.impute = 5)
+reg.imp
+
+```
+```{r}
+#check imputed variable Sepal.Length
+reg.imp$imputed$Age
+```
+
+```{r}
+reg.imp$imputed$Smoking
+```
+
+```{r}
+
+```
+
+# 2. Model Selection and Cross Validation
+
+<span style="color:darkred">**Model Selection**</span> 
+
+Model selection is the process of selecting one final model from among a collection of candidate models for a training dataset.
+
+For example, we may have a dataset for which we are interested in developing a classification or regression predictive model. We do not know beforehand as to which model will perform best on this problem, as it is unknowable. Therefore, we fit and evaluate a suite of different models on the problem.
+Model selection is the process of choosing one of the models as the final model that addresses the problem. 
+
+There are two main classes of techniques to approximate the ideal case of model selection; they are:
+
+**Probabilistic Measures:** Choose a model via in-sample error and complexity. Three commonly used probabilistic model selection measures include:
+
+(i) Akaike Information Criterion (AIC).
+
+(ii) Bayesian Information Criterion (BIC).
+
+(iii) Mallow's CP
+
+**Resampling Methods:** Choose a model via estimated out-of-sample error. Three common resampling model selection methods include:
+
+(i) Random train/test splits.
+
+(ii) Cross-Validation (k-fold, LOOCV, etc.).
+
+(iii) Bootstrap.
+
+
+Model selection is different from model evaluation/assessment.For example, we evaluate or assess candidate models in order to choose the best one, and this is model selection. Whereas once a model is chosen, it can be evaluated in order to communicate how well it is expected to perform in general; this is model assessment/evaluation.
+
+<span style="color:darkred">**Model Evaluation**</span> 
+
+Model assessment deals with evaluating the generalization error when applying the final model to new data
+
+- the final model is still chosen on the basis of the training data 
+
+- seek an honest assessment of generalization error
+
+
+**Measuring Model Accuracy for Regression problem**
+
+Four most common metrics for evaluating predictions on regression problems:
+
+i. Mean Absolute Error : It represents the average of the absolute difference between the actual and predicted values in the dataset.It gives an idea of how wrong the predictions were.
+
+ii. Mean Squared Error : It represents the average of the squared difference between the actual and predicted values in the data set. It measures the variance of the residuals
+
+iii. Root Mean Squared Error : Root Mean Squared Error is the square root of Mean Squared error. It measures the standard deviation of residuals.
+
+iv. $R^2$ : The coefficient of determination or R-squared represents the proportion of the variance in the dependent variable which is explained by the linear regression model. 
+
+<span style="color:darkred">**NOTE**</span>:Differences among these evaluation metrics are as follows:
+
+- Mean Squared Error(MSE) and Root Mean Square Error penalizes the large prediction errors vi-a-vis Mean Absolute Error (MAE). However, RMSE is widely used than MSE to evaluate the performance of the regression model with other random models as it has the same units as the dependent variable (Y-axis).
+
+- MSE is a differentiable function that makes it easy to perform mathematical operations in comparison to a non-differentiable function like MAE. Therefore, in many models, RMSE is used as a default metric for calculating Loss Function despite being harder to interpret than MAE.
+
+- The lower value of MAE, MSE, and RMSE implies higher accuracy of a regression model. However, a higher value of R square is considered desirable.
+
+**Measuring Model Accuracy for Classification problem**
+
+Confusion matrices are calculated using the predictions of a model on a data set. By looking at a confusion matrix, you can gain a better understanding of the strengths and weaknesses of your model, and you can better compare two alternative models to understand which one is better for your application. This is confusion matrix :
+
+![](https://miro.medium.com/max/431/0*AN_NBuYefGEHm6hP)
+
+**NOTES:**
+
+TN: Number of negative cases correctly classified
+
+TP: Number of positive cases correctly classified
+
+FN: Number of positive cases incorrectly classified as negative
+
+FP: Number of negative cases correctly classified as positive
+
+i. Accuracy : the number of correct predictions divided by the total number of predictions (useless for unbalanced data)
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $Accuracy=\frac{TN+TP}{TN+TP+FN+FP}$
+
+ii. Precision : The true positive rate which is defined as the ratio of correct positive classifications to the total number of predicted positive classifications
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $Precision=\frac{TP}{TP+FP}$
+
+iii. Recall : The proportion of the positive labels that are captured with the model. It tells us the number of positive cases correctly identified out of the total number of positive cases(very useful in fraud cases)
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $Recall=\frac{TP}{TP+FN}$
+
+iv. F1 Score: is the harmonic mean of Recall and Precision and therefore, balances out the strengths of each
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $F1=\frac{2\times(precion\times recall)}{precion+recall}$
+
+
+v. Matthews correlation coefficient (MCC) : defined identically to Pearson's phi coefficient and also known as the Yule phi coefficient. It is usefull for **unbalanced data**
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $MCC=\frac{TN\times TP-FP\times FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$
+
+vi. AUC: AUC (Area Under the ROC Curve) is a performance measurement for classification problems at various thresholds settings. It tells how much a model is capable of distinguishing between classes. The higher the AUC, better the model is at predicting when a 0 is actually a 0 and a 1 is actually a 1. It is useful for **unbalanced data**)
+
+vii. Log Loss : Log-loss (logarithmic loss) can be used if the raw output of the classifier is a numeric probability instead of a class label. The probability can be understood as a gauge of confidence, as it is a measurement of accuracy.
+
+
+<span style="color:red">**Cross Validation**</span> 
+
+Cross-validation is a technique that is used for the assessment of how the results of statistical analysis generalize to an independent data set. The logic behind cross validation is to divide the data into two sets:
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; The training set, used to train (i.e. build) the model;
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; and the testing set (or validation set), used to test (i.e. validate) the model by estimating the prediction error.
+
+During the process of partitioning the complete dataset into the training set and the validation set, there are chances of losing some important and crucial data points for the training purpose. Since those data are not included in the training set, the model has not got the chance to detect some patterns. This situation can lead to overfitting or underfitting of the model. To avoid this, there are different types of cross-validation techniques that guarantees the random sampling of training and validation data set and maximizes the accuracy of the model. Some of the most popular cross-validation techniques are
+
+**1.** Validation Set Approach
+
+**2.** Leave one out cross-validation(LOOCV)
+
+**3.** K-fold cross-Validation
+
+**4.** Repeated K-fold cross-validation
+
+NOTE: Mostly, (repeated) K-fold cross validation is recommended.
+
+The steps of Cross Validation algorithms can be summarized as follow:
+
+- **Step 1:** Reserve a small sample of the data set
+
+- **Step 2:** Build (or train) the model using the remaining part of the data set
+
+- **Step 3:** Test the effectiveness of the model on the the reserved sample of the data set. If the model works well on the test data set, then its good.
+
+<span style="color:darkblue">**Performing Cross Validation on Marketing Data**</span> 
+
+**Loading the Dataset**
+
+To implement linear regression, we are using a marketing dataset which is an inbuilt dataset in R programming language. Below is the code to import this dataset into your R programming environment.
+
+```{r}
+# loading required packages
+library(tidyverse) # package to perform data manipulation and visualization
+library(caret) # package to compute cross validation methods
+```
+
+```{r}
+#installing package to import desired dataset
+#install.packages("datarium")
+data("marketing", package = "datarium") # loading the dataset
+
+# inspecting the dataset
+head(marketing)
+```
+
+<span style="color:darkgreen">**Validation Set Approach**</span> 
+
+In this method, the dataset is divided randomly into training and testing sets. 
+
+Generally,  80% of the dataset is split as a train set and 20% of the dataset is split as a test set. OR, 70% of the dataset is split as a train set and 30% of the dataset is split as a test set. It depends on your preference
+
+Following steps are performed to implement this technique:
+
+**1.** A random sampling of the dataset
+
+**2.** Model is trained on the training data set
+
+**3.** The resultant model is applied to the testing data set
+
+**4.** Calculate prediction error by using model performance metrics
+
+ Below is the implementation of this method:
+ 
+```{r}
+set.seed(123) # setting seed to generate a reproducible random sampling
+# creating training data as 80% of the dataset
+random_sample <- createDataPartition(marketing$sales, p = 0.8, list = FALSE)
+# generating training dataset from the random_sample
+training_dataset  <- marketing[random_sample, ]
+# generating testing dataset from rows which are not included in random_sample
+testing_dataset <- marketing[-random_sample, ]
+dim_of_dataset=dim(marketing)
+dim_of_train=dim(training_dataset)
+dim_of_test=dim(testing_dataset)
+cbind(dim_of_dataset,dim_of_train,dim_of_test)
+```
+
+After, creating test and training set, let us construct the linear model using the training set. Then, we will evaluate the model performance using the test set.
+```{r}
+# Building the model
+fit <- lm(sales ~., data = training_dataset)
+summary(fit)
+```
+Now, let us continue with  prediction for the unseen observations which are in test set. To make a prediction, `predict()` function is applied.
+
+```{r}
+# predicting the target variable
+pred <- fit %>%  predict(testing_dataset)
+pred
+```
+ 
+After the model construction, we want to evaluate the prediction performance of this model on predicting the outcome for new unseen observations not used to build the model. Expressly, let us calculate regression metrics such as RMSE, MAE and $R^2$ to measure the predictive performance of the model.
+
+```{r}
+# computing model performance metrics
+metrics<-data.frame( RMSE = RMSE(pred, testing_dataset$sales),
+                    Rsquared = R2(pred, testing_dataset$sales),
+                    MAE = MAE(pred, testing_dataset$sales))
+metrics
+```
+**Do not forget!** When comparing two models, the one that produces the lowest test sample RMSE is the preferred model. It should also have the highest $R^2$
+
+Note that, the validation set method is only useful when you have a large data set that can be partitioned. 
+
+**Advantages:**
+
+- One of the most basic and simple techniques for evaluating a model.
+
+- No complex steps for implementation.
+
+**Disadvantages:**
+
+- Predictions done by the model is highly dependent upon the subset of observations used for training and validation.
+
+- Using only one subset of the data for training purposes can make the model biased.
+
+<span style="color:darkgreen">**Leave One Out Cross-Validation(LOOCV)**</span> 
+
+This method also splits the dataset into 2 parts but it overcomes the drawbacks of the Validation set approach. LOOCV carry out the cross-validation in the following way:
+
+**1.** Train the model on N-1 data points
+
+**2.** Testing the model against that one data points which was left in the previous step
+
+**3.** Calculate prediction error
+
+**4.** Repeat above 3 steps until the model is not trained and tested on all data points
+
+**5.** Generate overall prediction error by taking the average of prediction errors in every case
+
+Below is the implementation of this method:
+
+```{r}
+train_control <- trainControl(method = "LOOCV") # defining training control as Leave One Out Cross Validation
+# trainControl function controls the computational nuances of the train function
+# training the model by assigning sales column as target variable and rest other column as independent variable
+fit2 <- train(sales ~., data = marketing,
+               method = "lm",
+               trControl = train_control)
+ 
+# printing model performance metrics along with other details
+print(fit2)
+```
+
+```{r}
+summary(fit2)
+```
+
+The pros of the LOOCV method is that we make use all data points reducing potential bias.
+
+The consof the LOOCV method is that training the model N times leads to expensive computation time if the dataset is large.
+
+Additionally, we test the model performance against one data point at each iteration. This might result to higher variation in the prediction error, if some data points are outliers. So, we need a good ratio of testing data points, a solution provided by the k fold cross validation method.
+
+<span style="color:darkgreen">**K-fold Cross-Validation**</span> 
+
+This cross-validation technique divides the data into K subsets(folds) of almost equal size. Out of these K folds, one subset is used as a validation set, and rest others are involved in training the model. 
+
+In practice, one typically performs k-fold cross-validation using k = 5 or k = 10, as these values have been shown empirically to yield test error rate estimates that suffer neither from excessively high bias nor from very high variance.
+
+Following are the complete working procedure of this method:
+
+**1.** Split the dataset into K subsets randomly
+
+**2.** Use K-1 subsets for training the model
+
+**3.** Test the model against that one subset that was left in the previous step
+
+**4.** Repeat the above steps for K times i.e., until the model is not trained and tested on all subsets
+
+**5.** Generate overall prediction error by taking the average of prediction errors in every case
+
+Below is the implementation of this method:
+
+```{r}
+set.seed(125) # setting seed to generate a reproducible random sampling
+# defining training control as cross-validation and value of K equal to 10
+train_control2 <- trainControl(method = "cv",number = 10)
+```
+Now , we shall train the model using `train` function
+```{r}
+# training the model by assigning sales column as target variable and rest other column as independent variable
+fit3 <- train(sales ~., data = marketing, method = "lm",trControl = train_control2)
+# printing model performance metrics along with other details
+print(fit3)
+```
+
+```{r}
+summary(fit3)
+```
+
+**Advantages:**
+
+- Fast computation speed.
+
+- A very effective method to estimate the prediction error and the accuracy of a model.
+
+**Disadvantages:**
+
+- A lower value of K leads to a biased model and a higher value of K can lead to variability in the performance metrics of the model. Thus, it is very important to use the correct value of K for the model(generally K = 5 and K = 10 is desirable).
+
+<span style="color:darkgreen">**Repeated K-fold Cross-Validation**</span> 
+
+As the name suggests, in this method the K-fold cross-validation algorithm is repeated a certain number of times. 
+The final model error is taken as the mean error from the number of repeats.
+
+The following example uses 10-fold cross validation with 4 repeats:
+
+Below is the implementation of this method:
+
+```{r}
+set.seed(125) # setting seed to generate a reproducible random sampling
+ 
+# defining training control as repeated cross-validation and value of K is 10 and repetition is 4 times
+train_control3 <- trainControl(method = "repeatedcv", number = 10, repeats = 4)
+ 
+# training the model by assigning sales column as target variable and rest other column as independent variable
+fit4 <- train(sales ~., data = marketing, method = "lm", trControl = train_control3)
+ 
+# printing model performance metrics along with other details
+print(fit4)
+```
+
+```{r}
+summary(fit4)
+```
+
+**Advantages:**
+
+- In each repetition, the data sample is shuffled which results in developing different splits of the sample data.
+
+**Disadvantages:**
+
+- With each repetition, the algorithm has to train the model from scratch which means the computation time to evaluate the model increases by the times of repetition.
+
+Now, let us compare the results...
+
+```{r}
+validation.set<-metrics
+LOOCV<-fit2$results[,2:4]
+K.fold<-fit3$results[,2:4]
+rep.K.fold<-fit4$results[,2:4]
+rbind(validation.set,LOOCV,K.fold,rep.K.fold)
+```
+
+In this part, we described 4 different methods for assessing the performance of a model on unseen test data. These methods include: validation set approach, leave-one-out cross validation, k fold cross validation and repeated k fold cross validation.
+
+In our example, the best performance was given by Validation set, and it is followed by repeated k fold, k fold and LOOCV.
+
+<span style="color:red">**Note:**</span> 
+The most preferred cross-validation technique is repeated K-fold cross-validation for both regression and classification machine learning model.

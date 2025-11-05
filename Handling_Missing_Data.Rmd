@@ -1,0 +1,726 @@
+---
+title: "Recitation 6"
+author: "STAT 412"
+date: "22 April 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# Part 1: Transformation
+
+In almost all statistical and machine learning analyses, it is necessary to perform some data transformations (i.e., data transformation, scaling, centering, standardisation and normalisation) on the raw (but tidy and clean!) data before it can be used for modeling.
+
+<span style="color:darkred"> **Data Transformation**</span> 
+
+Data transformation is often a requisite to further proceed with statistical analysis. Below are the situations where we might need transformations:
+
+1. We may need to change the scale of a variable or standardise the values of a variable for better understanding.
+
+2. We may need to transform complex non-linear relationships into linear relationships. Transformation helps us to convert a non-linear relation into linear one.
+
+3. In statistical inference, symmetric (normal) distribution is preferred over skewed distribution. Also, some statistical analysis techniques (i.e., parametric tests, linear regression, etc) requires normal distribution of variables and homogeneity of variances. So, whenever we have a skewed distribution and/or heterogeneous of variances, we can use transformations which can reduce skewness and/or heterogeneity of variances.
+
+
+<span style="color:red"> **Techniques of Transformation**</span> 
+
+- **Centering :** Centering is basically a technique where mean of independent variables is subtracted from all the values. It means all independent variables have zero mean. The centering is performed as follows:
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $X_{new}=X-\mu_x$
+
+It is generally done for one or both of the following purposes: 
+
+(a) to make the intercept valuable more interpretable, and 
+
+(b) to reduce collinearity between two or more predictor variables that are subsequently multiplied to create an interaction term (product term) when estimating a moderated multiple linear regression model or polynomial regression model, for example
+
+```{r}
+set.seed(212)
+Data = matrix(rnorm(15), 5, 3)
+Data
+
+```
+
+```{r}
+# centering with 'scale()'
+center_scale <- function(x) {
+    scale(x, scale = FALSE)
+  }
+# apply it
+center_scale(Data)
+
+#Function "scale(Data,scale=FALSE)" gives centering of data
+```
+
+
+- **Standardization :** This is a technique in which the values are scaled in such a way that the mean of the values is 0 and variance is 1. Scaling is done using the following formula:
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $X_{new}=\frac{X-\mu}{\sigma}$
+
+Standardizing the features/variables around the center 0 with a standard deviation of 1 is important when we compare measurements that have different units. Variables that are measured at different scales do not contribute equally to the analysis and might end up creating a bais. 
+
+Standardization assumes that your data has a Gaussian (bell curve) distribution. This does not strictly have to be true, but the technique is more effective if your variable is normally distributed.
+
+```{r}
+library(caret)
+# dataset
+data = data.frame(var1 = c(120,345,145,122,596,285,211),
+           var2 = c(10,15,45,22,53,28,12),
+           var3 = c(-34,0.05,0.15,0.12,-6,0.85,0.11))
+data
+```
+As it is inferred from the data that each variable/feature has a different range of values 
+```{r}
+# standardize the data using scale() function
+standardizedData <- as.data.frame(scale(data))
+head(standardizedData)
+```
+
+- **Normalization :** This technique transforms the feature on a scale of 0 and 1. It uses the maximum and the minimum value of the feature to perform this transformation. The normalization is performed as follows:
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $X_{new}=\frac{X-X_{min}}{X_{max}-X_{min}}$
+
+Similar with standardization, the goal of normalization is to change the values of numeric columns in the dataset to a common scale, without distorting differences in the ranges of values.ver all records and fields. 
+
+Normalization is a good technique to use when you do not know the distribution of your data or when you know the distribution is not Gaussian (a bell curve). 
+
+
+```{r}
+library(caret)
+# creating a dataset
+data = data.frame(var1=c(120, 345, 145, 122, 596, 285, 211),
+                  var2=c(10, 15, 45, 22, 53, 28, 12),
+                  var3=c(-34, 0.05, 0.15, 0.12, -6, 0.85, 0.11))
+ 
+data
+```
+```{r}
+summary(data)
+```
+
+
+As we can see from the output, each variable/feature has a different range of values (which can be inferred from min and max values) and thus need scaling to bring the values within a fixed range.
+```{r}
+# custom function to implement min max scaling
+minMax <- function(x) {
+  (x - min(x)) / (max(x) - min(x))
+}
+ 
+#normalise data using custom function
+normalisedMydata <- as.data.frame(lapply(data, minMax))
+head(normalisedMydata)
+```
+```{r}
+summary(normalisedMydata)
+```
+
+- **Transformation :** It is the application of the same calculation to every point of the data separately
+
+If the data does not meet some assumptions such normality and nonlinearity, transformation on the variable is needed.
+Now, let us learn how to perform transformation.
+
+<span style="color:red"> **Transformation for Nonnormality**</span> 
+
+**a. Reduce Right Skewness** 
+
+To handle right skewness, some transformation methods are as follows: 
+
+- Root ⁿ√x : It is the weakest of all transformations. For negative numbers special care needs to be taken with the sign while transforming negative numbers
+
+- Logarithm log(x) : It is a quite famous one and very commonly used. It can not be used on negative numbers or 0, here you need to shift the entire data by adding at least |min(x)|+1.
+
+- Reciprocal 1/x : It is the strongest of all the transformations. This transformation should not be done with negative numbers and numbers close to zero, hence the data should be shifted similar as the log transform.
+
+For instance, now let us apply transformation on Cont variable in USJudgeRatings dataset
+
+```{r}
+library(ggpubr)
+library(moments)
+data("USJudgeRatings")
+df <- USJudgeRatings
+head(df)
+```
+
+```{r}
+library(ggplot2)
+ggplot(df,aes(x=CONT))+geom_histogram(aes(y = ..density..),colour = 1, fill = "white",bins=20) +geom_density()
+```
+```{r}
+skewness(df$CONT)
+
+```
+Skewness is not equal to 0 so cont variable is not symmetrically distributed so it can be said that the variable is not normally distributed. For good measure, let us apply shapiro wilk test for normality
+
+```{r}
+shapiro.test(df$CONT)
+```
+
+Now, let us apply log transformation of the skewed variable to obtain symmetric distribution
+
+```{r}
+cont.tr <- log(df$CONT)
+df2<-cbind(df,cont.tr)
+ggplot(df2,aes(x=cont.tr))+geom_histogram(aes(y = ..density..),
+                 colour = 1, fill = "white",bins=20) +geom_density()
+```
+```{r}
+shapiro.test(df2$cont.tr)
+
+```
+
+or you can apply square root transformation
+
+```{r}
+cont.sqrt <- sqrt(df$CONT)
+df3<-cbind(df,cont.sqrt)
+ggplot(df3,aes(x=cont.sqrt))+geom_histogram(aes(y = ..density..),
+                 colour = 1, fill = "white",bins=20) +geom_density()
+```
+
+```{r}
+shapiro.test(df3$cont.sqrt)
+```
+
+
+**b.** Reduce Left (negative) Skewness
+
+Reflect Data and use the appropriate transformation for right skew. Reflect every data point by subtracting it from the maximum value. Add 1 to every data point to avoid having one or multiple 0 in your data.
+
+Square x². Stronger with higher power. Can not be used with negative values.
+
+Exponential eˣ. Strongest transformation and can be used with negative values. Stronger with higher base.
+
+For example, we apply transformation on phys variable which have left skewed distribution. Firstly, let us draw histogram of phys variable
+
+```{r}
+ggplot(df,aes(x=PHYS))+geom_histogram(aes(y = ..density..),
+                 colour = 1, fill = "white",bins=10) +geom_density()
+```
+```{r}
+shapiro.test(df$PHYS)
+```
+
+Now, let us apply square transformaion on phys
+```{r}
+phys.tr<-df$PHYS^2
+df4<-cbind(df,phys.tr)
+ggplot(df4,aes(x=phys.tr))+geom_histogram(aes(y = ..density..),
+                 colour = 1, fill = "white",bins=20) +geom_density()
+
+```
+```{r}
+shapiro.test(phys.tr)
+
+```
+
+Square transformation does not deal with the skewnnes of the distribution. Let us try exponential transformation on phys variable
+```{r}
+phys.exp<-exp(df$PHYS)
+shapiro.test(phys.exp)
+df5<-cbind(df,phys.exp)
+```
+
+
+```{r}
+ggplot(df5,aes(x=phys.exp))+geom_histogram(aes(y = ..density..),
+                 colour = 1, fill = "white",bins=10) +geom_density()
+```
+After applying, exponential transformation, phys is now symetrically distributed
+
+<span style="color:red"> **Automatic Transformations**</span> 
+
+There are various implementations of automatic transformations in R that choose the optimal transformation expression for you. They determine a lambda value which is the power coefficient used to transform your data closest to a normal distribution.
+
++ **Tukey’s Ladder of Powers** For skewed data, the implementation `transformTukey()` from the R package rcompanion uses Shapiro-Wilk tests iteratively to find at which lambda value the data is closest to normality and transforms it. Left skewed data should be reflected to right skew and there should be no negative values.
+
+![Tukey’s Ladder of Powers lamda values and corresponding power transforms. Lambda values can be decimal](https://miro.medium.com/max/1052/0*mODpwmp_oy5Zf3X6.jpg)
+Let us apply transformation on cont variable according to the Tukey'S Ladder of Powers
+```{r}
+#install.packages("rcompanion")
+library(rcompanion)
+plotNormalHistogram(df$CONT)
+
+```
+
+```{r}
+cont.tukey<-transformTukey(df$CONT,plotit=FALSE)
+
+
+```
+
+```{r}
+plotNormalHistogram(cont.tukey)
+```
+Similarly, let us apply transformation on Phys variable according to the Tukey's ladder of power
+
+```{r}
+plotNormalHistogram(df$PHYS)
+
+```
+```{r}
+phys.tukey<-transformTukey(df$PHYS,plotit=FALSE)
+
+```
+
+```{r}
+plotNormalHistogram(phys.tukey)
+```
+
+**Important Note:** Left skewed values should be adjusted with (constant value), to convert the skew to right skewed, and perhaps making all values positive. In some cases of right skewed data, it may be beneficial to add a constant to make all data values positive before transformation. For large values, it may be helpful to scale values to a more reasonable range.
+
+
++ **Box-Cox Transformation** The implementation BoxCox.lambda() from the R package forecast finds iteratively a lambda value which maximizes the log-likelihood of a linear model.
+
+```{r}
+library(MASS)
+bc<-boxcox(df$CONT~1)
+```
+
+```{r}
+lambda <- bc$x[which.max(bc$y)]
+lambda
+```
+
+```{r}
+bc2<-boxcox(df$PHYS~1)
+```
+
+```{r}
+lambda2 <- bc2$x[which.max(bc2$y)]
+lambda2
+```
+
+
+<span style="color:red"> **Transformation for Nonlinearity**</span> 
+
+#Nonlinear relations
+par(mfrow=c(1,1))
+set.seed(20160227)
+x<-seq(0,50,1)
+y<-((runif(1,10,20)*x)/(runif(1,0,10)+x))+rnorm(51,0,1)
+plot(x,y)
+lnx<-log(x)
+plot(lnx,y)
+
+time <- c(seq(0,15))
+severity <- c(42,45,51,58,64,74,85,99,110,121,138,159,180,219,254,300)
+plot(time,severity)
+t<-time^2
+plot(t,severity)
+
+#####Box cox transformation for normality assumption of MLR
+
+```{r}
+#Nonlinear relations
+par(mfrow=c(1,1))
+set.seed(20160227)
+x<-seq(0,50,1)
+y<-((runif(1,10,20)*x)/(runif(1,0,10)+x))+rnorm(51,0,1)
+non<-data.frame(x,y)
+library(ggplot2)
+ggplot(non,aes(x=x,y=y))+geom_point()
+```
+
+```{r}
+non$x<-log(non$x)
+ggplot(non,aes(x=x,y=y))+geom_point()
+```
+
+```{r}
+time <- c(seq(0,15))
+severity <- c(42,45,51,58,64,74,85,99,110,121,138,159,180,219,254,300)
+non2<-data.frame(time,severity)
+ggplot(non2,aes(x=time,y=severity))+geom_point()
+
+```
+
+```{r}
+non2$time<-non2$time^2
+ggplot(non2,aes(x=time,y=severity))+geom_point()
+```
+
+
+# Part 2. Missingness Mechanism
+
+Missing data are defined as not available values, and that would be meaningful if observed.
+
+Missing data can be anything from missing sequence, incomplete feature, files missing, information incomplete, data entry error etc. 
+
+Most datasets in the real world contain missing data. Before you can use data with missing data fields, you need to transform those fields to be used for analysis and modelling.
+
+Rubin (1976) firstly broadly categorized the missingness into 3 categories: Missing Complete at Random, Missing at Random and Missing not at Random
+
+<span style="color:darkred"> **Missing Completely at Random (MCAR)**</span> 
+
+When we say data are missing completely at random, we mean that the missingness has nothing to do with the observation being studied (Completely Observed Variable (X) and Partly Missing Variable (Y)). 
+
+For example, a weighing scale that ran out of batteries, a questionnaire might be lost in the post, or a blood sample might be damaged in the lab. 
+
+MCAR is an ideal but unreasonable assumption. Generally, data are regarded as being MCAR when data are missing by design, because of an equipment failure or because the samples are lost in transit or technically unsatisfactory. That is,  the missingness has **no relation to dataset variables X or Y**. Missingness is not related to X or Y but some other reason Z.
+
+The statistical advantage of data that are MCAR is that the analysis remains **unbiased**.
+
+
+<span style="color:darkred"> **Missing at Random (MAR)**</span> 
+
+When we say data are missing at random, we mean that missing data on a partly missing variable (Y) is related to some other completely observed variables(X) in the analysis model but not to the values of Y itself
+
+For example, if a child does not attend an examination because the child is ill, this might be predictable from other data about the child’s health, but it would not be related to what we would have examined had the child not been ill. 
+
+
+<span style="color:darkred"> **Missing Not at Random (MNAR)**</span> 
+
+If the data characters do not meet those of MCAR or MAR, they fall into the category of missing not at random (MNAR).
+
+When data are missing, not at random, the missingness is specifically related to what is missing, e.g. a person does not attend a drug test because the person took drugs the night before. A person did not take an English proficiency test due to his poor English language skill. 
+
+The cases of MNAR data are problematic. The only way to obtain an unbiased estimate of the parameters in such a case is to model the missing data, but that requires proper understanding and domain knowledge of the missing variable. The model may then be incorporated into a more complex one for estimating the missing values. 
+
+It can be said that missing variable (Y) is directly related to variable Y. It can have other relationships (X & Z).
+
+As such, this missingness of data is often difficult to diagnose and handle.
+
+
+
+
+**Note:** These three mechanism can be also grouped as **ignorable** and **nonignorable**
+
+If the mechanism is ignorable we do not have to care about it and we can ignore it confidently before missing data analysis but if it is not we have to model the mechanism also as part of the parameter estimation.
+
++ **Ignorable:** MCAR, MAR.
+
++ **Nonignorable:** MNAR.
+
+Note that it is really hard to detect the type of missing mechnanism in the data. It is still arguing.
+
+In the first two cases, it is safe to remove the data with missing values depending upon their occurrences, while in the third case removing observations with missing values can produce a bias in the model. So we have to be really careful before removing observations. Note that imputation does not necessarily give better results.
+
+![](https://miro.medium.com/max/700/1*_RA3mCS30Pr0vUxbp25Yxw.png)
+
+<span style="color:darkred"> **Methods for Dealing with Missing Cases in R**</span> 
+
+<span style="color:red"> **1. Deletion Methods**</span> 
+
+**1.1. Listwise Deletion**
+
+Listwise deletion (complete-case analysis) removes all data for an observation that has one or more missing values.
+
+Particularly if the missing data is limited to a small number of observations, you may just opt to eliminate those cases from the analysis. 
+
+However in most cases, it is often disadvantageous to use listwise deletion. This is because the assumptions of MCAR (Missing Completely at Random) are typically rare to support. As a result, listwise deletion methods produce biased parameters and estimates.
+
+if the data are not MCAR, the complete-cases analysis can greatly influence estimates of mean, regression coefficients and correlations. Listwise deletion may cause nonsensical subsamples.
+
+
+
+**Example:** Suppose we have the following data frame in R that contains information about various basketball players:
+
+```{r}
+#create data frame
+df <- data.frame(rating=c(70, 75, 75, 78, 81, 85, 89, 91, 94, 97),
+                 points=c(12, 15, 14, 13, NA, 29, 24, 18, 20, 25),
+                 assists=c(9, 5, NA, 5, 7, 8, 11, 12, 13, 11))
+
+#view data frame
+df
+```
+
+Notice that two rows contain NA values in certain columns. If you want to learn the number of missing cases in the dataset, we apply `sum(is.na())`
+
+```{r}
+sum(is.na(df)) #shows the number of missing cases in the data
+
+```
+
+To find the number of missing cases in each column/variable, colSums(is.na())` is used.
+```{r}
+colSums(is.na(df)) # shows the number of missing cases in each column/variable
+```
+or you can use `sapply()` function
+
+```{r}
+na.count <- function(x){ sum(is.na(x))}
+sapply(df,na.count)
+```
+If you would like to know the index(es) of the missing observation, you can use which function.
+
+```{r}
+which(is.na(df))
+```
+15th and 23th line contain the missing case/cases
+
+We can use the following syntax to perform listwise deletion and only keep the rows that have no missing values in any column:
+
+```{r}
+#create new data frame that only contains rows with no missing values
+complete_df <- df[complete.cases(df), ]
+
+#view new data frame
+complete_df
+```
+or
+
+```{r}
+na.omit(df)
+```
+
+This method of dealing with missing data is possibly wasteful. If cases are removed in this way, one must be aware of the decreased ability to detect the true effect of the variables of interest.
+
+However, if the data are not MCAR, the complete-cases analysis can greatly influence estimates of mean, regression coefficients and correlations. Listwise deletion may cause nonsensical subsamples
+
+**1.2. Pairwise Deletion**
+
+In this case, only the missing observations are ignored, and analysis is done on the variables present. If there is missing data elsewhere in the data set, the existing values are used. Since a pairwise deletion uses all information observed, it preserves more information than the listwise deletion.
+
+Pairwise deletion is known to be less biased for the MCAR or MAR data. However, if there are many missing observations, the analysis will be deficient. The problem with pairwise deletion is that even though it takes the available cases, one can’t compare analyses because they are different every time.
+
+![](https://miro.medium.com/max/499/1*-rjMy9xuqeo_-6oiWlWzyg.png)
+**Example:** Suppose we have df data that contains information about various basketball players. In R we can calculate the means and correlations of the df data under pairwise deletion in R as:
+
+```{r}
+df
+```
+
+```{r}
+mu <- colMeans(df, na.rm = TRUE)
+mu
+```
+
+```{r}
+cv <- cov(df, use = "pairwise")
+cv
+```
+
+This method of dealing with missing data is simple. With MCAR data, it still generates estimates of mean, correlations and covariances consistently.
+
+Despite its strengths, its applications are restricted to data that are MCAR. If data are not MCAR, estimates may be biased.
+
+In addition, pairwise deletion only applies to numerical values that follow a normal distribution approximately. This may not apply in reality, where we have variables with many mixed data types.
+
+**1.3. Dropping Variable**
+
+If there is too much data missing for a variable (higher than 60%),  it may be an option to delete the variable or the column from the dataset. There is no rule of thumbs for this, but it depends on the situation, and a proper analysis of data is needed before the variable is dropped altogether. This should be the last option, and we need to check if model performance improves after the deletion of a variable.
+
+
+```{r}
+library(tigerstats)
+head(cabrera)
+```
+```{r}
+cabrera %>% is.na() %>% colSums()
+```
+
+```{r}
+colSums(is.na(cabrera))/nrow(cabrera)
+```
+
+Hitx, hity and hit_outcome have 68% of missing. More than half of the observations for these variables are missing. Hence, let us remove these variables
+
+```{r}
+cabrera2<-cabrera[,-(10:12)]
+cabrera2 %>% is.na() %>% colSums()
+```
+
+<span style="color:red"> **2. Imputation Methods**</span> 
+
+```{r}
+data<-read.csv("vehicleMiss.csv",header=TRUE)
+head(data)
+```
+```{r}
+str(data)
+```
+
+In this dataset contains 1624 observations and 7 variables
+
+```{r}
+data$State<-as.factor(data$State)
+summary(data)
+```
+
+Based on the descriptive statistics, we can find out the details of column contains missing values.Or we can use `colSum(is.na())` and `sum(is.na())`
+
+```{r}
+sum(is.na(data))
+```
+There are 42 missing cases in vehickle dataset
+
+```{r}
+colSums(is.na(data))
+```
+Mileage, lh, lc, State contain the missing values. The number of missing cases for these variables are 13,6,8 and 15, respectively.
+
+Now we need to calculate what percentage of data is missing from each variable.
+
+```{r}
+colSums(is.na(data))/nrow(data)*100
+
+```
+
+Vehicle, fm and mc contains no missing values, lh contains 0.36%, lc contains 0.49%, Mileage contains 0.80% and maximum missing in state column with 0.92%
+
+
+```{r}
+library(VIM)
+library(mice)
+md.pattern(data)
+```
+Zero indicates non-missing values, cehicle, fm and mc do not contain any missing value.
+lh contains 6 missing values, lh contains 4 rows with **one** missing values and 2 rows with **two* missing value
+Similarly, 13 rows mileage values are missing.
+
+```{r}
+md.pairs(data)$mm
+```
+
+State variable contains 15 missing values/lines; out of 2 lines are also missing for lh. Similarly, out of 2 lines are missing for lc.
+
+
+**2.1 Mean, Median and Mode Imputation**
+
+In this imputation technique goal is to replace missing data with statistical estimates of the missing values. Mean, Median or Mode can be used as imputation value.
+
+In a mean substitution, the mean value of a variable is used in place of the missing data value for that same variable. This has the benefit of not changing the sample mean for that variable. 
+
+Median imputation can be used when the variable has a skewed distribution.
+
+The rationale for Mode is to replace the population of missing values with the most frequent value since this is the most likely occurrence.
+
+Let us apply mean imputation for continuous variables in vehicle datasets
+
+```{r}
+data3<-data
+data3$Mileage[is.na(data3$Mileage)] = round(mean(data3$Mileage,na.rm=T))
+data3$lc[is.na(data3$lc)] = round(mean(data3$lc,na.rm=T))
+data3$lh[is.na(data3$lh)] = round(mean(data3$lh,na.rm=T))
+
+summary(data3)
+```
+
+Also, you can consider apply_imputation() function from missMethods package.
+
+```{r}
+#install.packages("missMethods")
+library(missMethods)
+data4 <- apply_imputation(data, FUN = mean)
+summary(data4)
+```
+
+Let us apply mode imputation for categorical variable "state" in vehicle datasets
+
+```{r}
+val <- unique(data$State[!is.na(data$State)])                   # Values in vec_miss
+my_mode <- val[which.max(tabulate(match(data$State, val)))]   # Mode of vec_miss
+state <- data$State                                   # Replicate vec_miss
+state[is.na(state)] <- my_mode   
+data4<-cbind(data4[,-7],state)
+summary(data4)
+```
+
+
+**2.2 Last Observation Carried Forward (LOCF)**
+
+If data is time-series data, one of the most widely used imputation methods is the last observation carried forward (LOCF). Whenever a value is missing, it is replaced with the last observed value.
+
+This method is advantageous as it is easy to understand and communicate. Although simple, this method strongly assumes that the value of the outcome remains unchanged by the missing data, which seems unlikely in many settings.
+
+![](https://miro.medium.com/max/347/1*nZvQQBv8KRP5YwCWBGoMIg.png)
+
+Lets go through a short demonstration of the LOCF method on the df dataset!
+
+To perform the LOCF imputation method, we simply run the `na.locf()`  function from the `zoo` package on the dataset and the variable with the missing data
+
+```{r}
+df
+```
+
+
+```{r}
+library(zoo)
+k<-na.locf(df)  
+k
+```
+
+**2.3 Next Observation Carried Backward (NOCB)**
+
+A similar approach like LOCF works oppositely by taking the first observation after the missing value and carrying it backward (“next observation carried backwards”, or NOCB).
+
+Lets go through a short demonstration of the LOCF method on the df dataset!
+
+To perform the NOCB imputation method, we simply run the `na.locf()` function with the argument `fromLast=TRUE` from `zoo` package on the dataset and the variable with the missing data
+
+```{r}
+k2<-na.locf(df,fromLast=TRUE) 
+k2
+```
+**2.4 Regression Imputation**
+
+Initially, several predictors of the variable with missing values are identified using a correlation matrix.The best predictors are selected and used as independent variables in a regression equation. The variable with missing data is used as the dependent variable. 
+
+Cases with complete data for the predictor variables are used to generate the regression equation; the equation is then used to predict missing values for incomplete cases. 
+
+In an iterative process, values for the missing variable are inserted and then all cases are used to predict the dependent variable. These steps are repeated until there is little difference between the predicted values from one step to the next, that is they converge. 
+
+It “theoretically” provides good estimates for missing values. However, there are several disadvantages of this model which tend to outweigh the advantages. First, because the replaced values were predicted from other variables they tend to fit together “too well” and so standard error is deflated. One must also assume that there is a linear relationship between the variables used in the regression equation when there may not be one.
+
+Lets try the regression imputation method on the df dataset!
+
+```{r}
+
+#drop the 1st and 7th column for scatter plot and correlation matrix
+#install.packages("psych")
+library(psych)
+pairs.panels(df, method = "pearson" ,hist.col = "#00AFBB",density = TRUE, ellipses = TRUE)
+```
+
+```{r}
+library(mice)
+df2<-df[,1:2]
+fit <- lm(points ~ rating, data = df2)
+pred <- predict(fit, newdata = ic(df2))
+pred
+```
+
+```{r}
+ic(df2)
+```
+
+```{r}
+df2$points[as.numeric(names(pred))]=pred
+df2
+
+```
+
+```{r}
+df3<-df[,-2]
+fit2 <- lm(assists ~ rating, data = df3)
+pred2 <- predict(fit2, newdata = ic(df3))
+pred2
+
+```
+
+```{r}
+#where
+ic(df3)
+```
+```{r}
+df3$assists[as.numeric(names(pred2))]=pred2
+df3
+```
+```{r}
+df.imp<-cbind(df2,df3[,2])
+df.imp
+```
+
+Next week, we will continue with Multiple Imputation 
+
+
+
+
+
+
+
+
+
+
+

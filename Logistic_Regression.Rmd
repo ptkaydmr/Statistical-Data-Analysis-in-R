@@ -1,0 +1,503 @@
+---
+title: "Recitation 9"
+author: "STAT 412"
+date: "20 May 2022"
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# 1. Logistic Regression
+
+- Logistic regression is used to predict the class (or category) of individuals based on one or multiple predictor variables (x). It is used to model a binary outcome, that is a variable, which can have only two possible values: 0 or 1, yes or no, diseased or non-diseased.
+
+- Logistic regression belongs to a family, named Generalized Linear Model (GLM), developed for extending the linear regression model to other situations. Other synonyms are binary logistic regression, binomial logistic regression and logit model.
+
+- Logistic regression does not return directly the class of observations. It allows us to estimate the probability (p) of class membership. The probability will range between 0 and 1. You need to decide the threshold probability at which the category flips from one to the other. By default, this is set to p = 0.5, but in reality it should be settled based on the analysis purpose.
+
+- Logistic regressions work with odds rather than proportions. The odds are simply the ratio of the proportions for the two possible outcomes. If $\hat{p}$ is the pro- portion for one outcome, then $1-\hat{p}$ is the proportion for the second outcome:
+
+$$
+  odds=\frac{\hat{p}}{1-\hat{p}}
+$$
+
+**The logic behind Logistic Regression**
+
+In simple linear regression, we modeled the mean $\mu_y$ of the response variable $y$ as a linear function of the explanatory variable: $\mu = \beta_0 + \beta_1*x$. When y is just 1 or 0 (success or failure), the mean is the probability $p$ of a success. Logistic regression models the mean $p$ in terms of an explanatory variable $x$. We might try to relate $p$ and $x$ as in simple linear regression: $p = \beta_0 + \beta_1*x$ . Unfortunately, this is not a good model. Whenever $\beta_1 =! 0$, extreme values of $x$ will give values of $\beta_0 + \beta_1*x$ that fall outside the range of possible values of p, $0<=p<=1$.
+
+The logistic regression solution to this difficulty is to transform the $odds=\frac{p}{1-p}$ using the natural logarithm. We use the term **log odds** or **logit** for this transformation. That is, we model the log odds as a linear function of the explanatory variable:
+
+$$
+log(odds)=log(\frac{p}{1-p})=\beta_0 + \beta_1*x
+$$
+
+This is the statistical model for logistic regression where $p$ is a binomial proportion and $x$ is the explanatory variable. The parameters of the logistic regression model are $\beta_0$ and $\beta_1$.
+
+**Interpretation of the Parameters in a Logistic Regression Model**
+
+In order to easily interpret the parameters in a logistic regression model, the odds ratio is calculated.
+
+The odds ratio is calculated as follows :
+
+$$
+\hat{OR}= \frac{odds_{x_i+1}}{dds_{x_i}}=\hat{\beta}_1
+$$
+
+The odds ratio can be interpreted as the estimated increase in the probability of success associated with a one - unit change in the value of the predictor variable.
+
+<span style="color:darkred">**Data Description**</span>
+
+We will use infidelity data as our example dataset, known as Fair’s Affairs, which is based on a cross-sectional survey conducted by Psychology Today in 1969 and is described in Greene (2003) and Fair (1978). 
+
+This data contains 9 variables collected on 601 respondents which hold information such as how often they have affairs during the past years, as well as their age, gender, education, years married, have children (yes/no), how religious they are (on a 5-point scale from 1=anti to 5=very), occupation (7-point classification), and a self-rating on happiness toward their marriage (from 1=very unhappy to 5=very happy). 
+
+This data is included in `AER` package. Initially, let us install ve require "AER" package and look the overview of the data
+
+```{r}
+#install.packages("AER")
+library("AER")
+data(Affairs, package="AER")
+head(Affairs)
+```
+
+Applying Logistic Regression, we can find which factors contributed the most to infidelity. Then, you can use the model to check which one between you and your partner that more likely to have an affair or not
+
+But, before that, we will run through some descriptive statistics to get a better understanding of our data.
+```{r}
+summary(Affairs)
+```
+
+Although religiousness, occupation  are categorical variables, they seems as integer. Firstlyi let us change the class of these variables , then we look the summary statistics again
+
+```{r}
+Affairs$occupation<-as.factor(Affairs$occupation)
+Affairs$religiousness<-as.factor(Affairs$religiousness)
+summary(Affairs)
+```
+
+From the summary above, we can see that there are 286 male respondents (representing 48% of the overall respondents), 430 respondents had children (representing 72% of the overall respondents), and average age for our respondents was 32.5 years old. 
+
+
+Although the maximum and minimum value of the number of the affairs are 12 and 0 respectively, the average affairs is 1.45. This shows that most of the respondents do not have any affairs during the past years. Let us look the frequency table and relative frequency table of the number of affairs
+
+```{r}
+table(Affairs$affairs) # frequency table
+```
+
+```{r}
+prop.table(table(Affairs$affairs)) # relative frequency table
+```
+
+It is realized that 451 respondents claimed not engaging in an affair in the past year. It means 25% of our respondents has an affair with the largest number reported was 12. In conclusion, we can say that 6% of respondents has 1 affair.
+
+As we are interested in the binary outcome for our response variable (had an affair/didn’t have an affair). We can transform affairs into a
+binary variable called **"ynaffair"** with the following code.
+
+```{r}
+Affairs$ynaffair[Affairs$affairs >  0] <- 1
+Affairs$ynaffair[Affairs$affairs == 0] <- 0
+table(Affairs$ynaffair)
+```
+
+After creating binary response, we shall divide our data set as train and test to check the validity of the model. In this example, validation set approach is preferred.
+
+```{r}
+library(caret)
+set.seed(123) # setting seed to generate a reproducible random sampling
+# creating training data as 80% of the dataset
+random_sample <- createDataPartition(Affairs$ynaffair, p = 0.8, list = FALSE)
+train  <- Affairs[random_sample, ] # generating training dataset from the random_sample
+test <- Affairs[-random_sample, ] # generating testing dataset from rows which are not included in random_sample
+```
+
+Construct the proportion of response variable for both train and test set
+
+```{r}
+prop.table(table(train$ynaffair))
+```
+
+```{r}
+prop.table(table(test$ynaffair))
+```
+
+the proportion of the levels of the response are close to each other. Now, let us fit the model with Logistic regression
+
+<span style="color:darkred">**Simple Logistic Regression**</span>
+
+Simple Logistic regression includes two variables which are one predictor and one binary response. For our simple logistic regression, our predictor is years married. 
+The R function `glm()`, for generalized linear model, can be used to compute logistic regression. You need to specify the option `family = binomial`, which tells to R that we want to fit logistic regression.
+
+```{r}
+fit.simple = glm(ynaffair ~ yearsmarried, data = train, family = "binomial")
+```
+
+After fitting simple logistic regression model, let us see its summary.
+
+```{r}
+summary(fit.simple)
+```
+
+Let us check whether the model is significant or not. For this, the likelihood ratio test statistic for testing significance of regression is conducted. 
+
+```{r}
+LRT <- function(x, conf.level = 0.95) {
+  model <- x
+  dev <- model$null.deviance - model$deviance
+  dof <- model$df.null - model$df.residual
+  if (dev > qchisq(conf.level, dof)) { print("At least one of the explanatory variables are significant")
+  } else print("This model is not significant")
+}
+
+LRT(fit.simple)
+```
+
+or 
+
+```{r}
+anova(fit.simple, test = "Chisq")
+
+```
+
+It is seen that the overall model is significant. After that, the coeffictions  are examined
+
+If we observe that the Pr(>|z|) or p-values for the regression coefficients ; $\beta_0$ and $\beta_1$ , then we find that years married have a significant contribution to our response variable which is affair
+
+The output above shows the estimate of the regression beta coefficients and their significance levels. The intercept $\beta_0$ is -1.45 and the coefficient of years married variable $\beta_1$ is 0.04.
+
+The logistic equation can be written as 
+
+$p = \frac{exp(-1.45 + 0.04*yearsmarried)}{1 + exp(-1.45 + 0.04*yearsmarried)}$
+
+Using this formula, for each new years married values, you can predict the probability of the individuals have an affair.
+
+In order to interpret the model parameter, the odds ratio should be calculated as exponentating the model parameters. Let us compute OR in R
+
+```{r}
+ exp(coef(fit.simple))  # or you can use "fit.simple$coef" or "coef(fit.simple)" gives the model coefficient
+```
+
+Every increase of one unit in years married increases the odds of having an affair by about 4%. We observe that the odds ratio is equal 1. This means, there is no association between yearsmarried and affairs
+
+Although there is  no association between the predictors and response, we will show how to predict the response values in R.
+
+Predictions can be easily made using the function `predict()`. Use the option `type = “response”` to directly obtain the probabilities
+
+```{r}
+predicted <- predict(fit.simple, train, type="response")
+head(predicted)
+```
+
+Note that these are probabilities, not classifications. To obtain classifications, we will need to compare to the correct cutoff value with an ifelse() statement.
+
+**NOTE:** The default cutoff prediction probability score is 0.5 or the ratio of 1’s and 0’s in the training data. But sometimes, tuning the probability cutoff can improve the accuracy in both the development and validation samples. The InformationValue::optimalCutoff function provides ways to find the optimal cutoff to improve the prediction of 1’s, 0’s, both 1’s and 0’s and o reduce the misclassification error. Lets compute the optimal score that minimizes the misclassification error for the above model using `optimalCutoff()` function in "InformationValue" package.
+
+```{r}
+#install.packages("InformationValue")
+library(InformationValue)
+optCutOff <- optimalCutoff(train$ynaffair, predicted)[1] 
+optCutOff
+```
+
+```{r}
+model_glm_pred = ifelse(predicted > 0.2677, 1, 0)
+head(model_glm_pred)
+```
+
+Once we have classifications, we can calculate metrics such as the accuracy, sensitivity and specificity.
+
+Sensitivity is the ability of a test to correctly identify respondents having an affair in past years
+Specificity is the ability of a test to correctly identify respondents having no any affair in past years.
+
+```{r}
+train_tab = table(predicted = model_glm_pred,actual = train$ynaffair)
+train_tab
+```
+
+```{r}
+accuracy<-(train_tab[1, 1] + train_tab[2, 2]) / sum(train_tab)
+library(caret)
+sensitivity<-sensitivity(train$ynaffair, model_glm_pred)
+specificity<-specificity(train$ynaffair,model_glm_pred)
+data.frame(accuracy,sensitivity,specificity)
+```
+
+As it is seen, the model does not  have high accuracy , specificity and  sensitivity.
+
+The model correctly classifies  affair information of 59 % the respondents. 
+
+The model correctly predicts  37 % of the respondents having an affair in past years.
+
+The model correctly predicts  67 % of the respondents having no any affair in past years.
+
+
+Let us calculate the percentage misclassification error for the given actuals and predicted values.
+```{r}
+library(InformationValue)
+misClassError(train$ynaffair,model_glm_pred)
+```
+
+However, these are not enough for talking about the goodness of the model because these metrics are calculated for training case, not test case.
+
+```{r, warning=FALSE,message=FALSE,error=FALSE}
+predicted2 <- predict(fit.simple, test, type="response")
+optCutOff <- optimalCutoff(test$ynaffair, predicted2)[1] 
+pred.test = ifelse(predicted2 > optCutOff, 1, 0)
+head(pred.test)
+```
+
+```{r}
+test_tab = table(predicted = pred.test,actual = test$ynaffair)
+accuracy<-(test_tab[1, 1] + test_tab[2, 2]) / sum(test_tab)
+library(caret)
+sensitivity<-sensitivity(test$ynaffair, pred.test)
+specificity<-specificity(test$ynaffair,pred.test)
+data.frame(accuracy,sensitivity,specificity)
+
+```
+The model correctly classifies  affair information of 69 % the respondents. 
+
+The model correctly predicts  59 % of the respondents having an affair in past years.
+
+The model correctly predicts  72 % of the respondents having no any affair in past years.
+
+
+<span style="color:darkred">**Multiple Logistic Regression**</span>
+
+If we include more than one predictors in the model, the way used is called multiple logistic regression model. 
+
+Now, we can execute the logistic regression to measure the relationship between response variable (affair) and explanatory variables (age, gender, education, children, self-rating, etc) in R. Before the model, examine the relationship between predictors to avoid of multicollinearity problem
+
+Let us look the descriptive statistics of the data to remember
+
+```{r}
+summary(Affairs)
+```
+
+
+Before the model, examine the relationship between predictors to avoid of multicollinearity problem
+
+```{r}
+cor(train[,c(3,4,7,9)])
+                    
+```
+
+Years married and age are correlated. To prevent the existence of the multicollinearity,  one of the variables are included in the model. Now, we can execute the logistic regression to measure the relationship between response variable (affair) and explanatory variables (years of education, gender, education, occupation, children, self-rating, etc) in R.
+
+```{r}
+fit.full <- glm(ynaffair ~ gender + yearsmarried + children + religiousness + education + occupation +rating,
+              data=train, family="binomial")
+summary(fit.full)
+```
+
+If we observe the Pr(>|z|) or p-values for the regression coefficients, then we find that gender, education, and occupation and years married do not have a significant contribution to our response variable. Therefore, we can try to fit a second model by including only significant variables to fit the data instead.
+
+```{r}
+fit.reduced <- glm(ynaffair ~ children + religiousness + rating,
+              data=train, family="binomial")
+summary(fit.reduced)
+```
+
+For the second model, we can see that p-values for each regression coefficient is statistically significant. Then, we may run chi-square test with anova function in R to compared between first and second model. We will see which model that explain our response variable better.
+
+```{r}
+anova(fit.reduced, fit.full, test="Chisq") 
+```
+
+The output above displays nonsignificant chi-square value with p-values= 0.56. It means that the second model with only four predictors fits as well as the full model. It supports our initial belief that gender, years married, education, and occupation don’t add any contribution to predict infidelity (our response variable). Thus, we will continue the analysis with the second model as it is easier to do our interpretations on the simpler model.
+
+**Interpret the model parameter**
+
+Let us examine the coefficient of the predictors. The coefficient of the model is given below:
+
+```{r}
+fit.reduced$coefficients
+```
+
+For easy interpretation, let us calculate odds ratio 
+
+```{r}
+exp(fit.reduced$coefficients)
+```
+
+Interpretation: 
+Every decrease of one unit in the rating increases the odds of having an affair by about $\frac{1}{0.6151}=1.626$ or 62%.
+
+The odds of person having an affair who has children is 2.37 times higher than the odds of person having an affair who has no children.
+
+
+Now, lets calculate the performance metrics for the test data. Firstly, we make a prediction of affairs for test data. 
+For this purpose, `predict()` function is applied and the option `type="response"` should be added to obtain the probabilities
+
+```{r}
+predicted3 <- predict(fit.reduced, test, type="response")
+head(predicted3) # this is the predicted score. these scores are between 0 and 1
+
+```
+
+Note that these are probabilities, not classifications. To obtain classifications, we will need to compare to the correct cutoff value with an ifelse() statement.
+
+```{r}
+optCutOff2 <- optimalCutoff(test$ynaffair, predicted3)[1] 
+pred.test2 = ifelse(predicted3 > optCutOff2, 1, 0)
+head(pred.test2)
+```
+
+
+```{r}
+test_tab2 = table(predicted = pred.test2,actual = test$ynaffair)
+accuracy2<-(test_tab2[1, 1] + test_tab2[2, 2]) / sum(test_tab2)
+library(caret)
+sensitivity2<-sensitivity(test$ynaffair, pred.test2)
+specificity2<-specificity(test$ynaffair,pred.test2)
+data.frame(accuracy2,sensitivity2,specificity2)
+
+```
+
+The model correctly classifies  affair information of 78 % the respondents.
+
+The model correctly predicts  10 % of the respondents having an affair in past years.
+
+The model correctly predicts  100 % of the respondents having no any affair in past years.
+
+As you see, we have high accuracy and specificity, but low sensitivity. 
+
+**What is AUC - ROC curve?**
+
+AUC - ROC curve is a performance measurement for classification problem at various thresholds settings. ROC is a probability curve and AUC represents degree or measure of separability. It tells how much model is capable of distinguishing between classes. Higher the AUC, better the model is at predicting 0s as 0s and 1s as 1s.
+
+To draw this curve, we can consider `pROC` package.
+
+```{r}
+library(pROC)
+test_prob=predict(fit.reduced, type = "response",newdata = test)
+test_roc = roc(test$ynaffair ~ test_prob, plot = TRUE, print.auc = TRUE)
+```
+
+```{r}
+as.numeric(test_roc$auc)
+```
+
+# 2. Robust Statistics
+
+- The mean, median, standard deviation, and interquartile range are sample statistics that estimate their corresponding population values. Ideally, the sample values will be relatively close to the population value and will not be systematically too high or too low (i.e., unbiased).
+
+- Unfortunately, outliers and extreme values in the long tail of a skewed distribution can cause some sample statistics to become biased, poor quality estimates. What does that mean? The sample statistics will be systematically too high or too low and move further away from the correct value.
+
+- Conversely, a robust statistic will be efficient, have only a slight bias, and be asymptomatically unbiased as sample size increases when there are outliers and extreme values in long-tails.
+
+- Robust statistics resist the influence of outliers and long-tails. They work well in a wide variety of probability distributions, particularly non-normal distributions.
+
+Now, let us explain the robust location and scale estimators
+
+<span style="color:red">**Robust Location Estimators**</span>
+
+For example, the data created below contains n= 10 observations on the prolongation of sleep bymeans of two drugs 
+
+```{r}
+xdat <- c(0.6, 1.2, 1.0, 1.8, 1.3, 1.3, 1.4, 4.6, 2.4, 1.8)
+xdat
+```
+
+The boxplot is a useful plot since it allows to identify possible outliers and to look at the overall shape of a set of observed data, particularly for large data sets. Let us create box plot 
+
+```{r}
+boxplot(xdat)
+```
+The box plot shows that there is outlier in the data. The value 4.6 appears to be an outlier. An outlier is a sample value that cause surprise in relation to the majority of the sample.
+
+<span style="color:green">**Median**</span>
+
+The median is the middle number in a sorted, ascending or descending, list of numbers and can be more descriptive of that data set than the average. The median is sometimes used as opposed to the mean when there are outliers in the sequence that might skew the average of the values.
+
+```{r}
+median(xdat)
+```
+
+<span style="color:green">**Trimmed Mean**</span>
+
+A trimmed meanis a method of averaging that removes a small designated percentage of the largest and smallest values before calculating the mean. After removing the specified outlier observations, the trimmed mean is found using a standard arithmetic averaging formula.
+
+The use of a trimmed mean helps eliminate the influence of outliers or data points on the tails that may unfairly affect the traditional or arithmetic mean.
+
+```{r}
+mean(xdat, trim = 0) # usual mean
+```
+
+```{r}
+mean(xdat, trim = 0.1)
+mean(sort(xdat)[2:9]) # Be careful that the vector has already been sorted
+mean(xdat, trim = 0.2)
+mean(sort(xdat)[3:8])
+```
+
+But here we kind of ignore the outliers, so that's not a very good choice
+
+<span style="color:green">**Winsorized Mean**</span>
+
+Winsorized mean is a method of averaging that initially replaces the smallest and largest values with the observations closest to them. This is done to limit the effect of outliers or abnormal extreme values, or outliers, on the calculation.
+
+```{r}
+#Winsorized mean for alpha 0.1
+winsorize2 <- function(x) {
+  Min <- which(x == min(x))
+  Max <- which(x == max(x))
+  ord <- order(x)
+  x[Min] <- x[ord][length(Min)+1]
+  x[Max] <- x[ord][length(x)-length(Max)]
+  x
+}
+win.dat<-winsorize2(xdat)
+win.dat
+```
+
+```{r}
+xdat
+```
+
+```{r}
+mean(win.dat) # winsorized mean
+```
+
+<span style="color:red">**Robust Scale Estimators**</span>
+
+For example, "rivers" dataset gives the lengths (in miles) of n= 141 rivers in North America,as compiled by the US Geological Survey (McNeil, 1977). Plots and standard location estimates can be obtained using the following functions:
+
+```{r}
+data(rivers)
+str(rivers)
+help(rivers)
+par(mfrow = c(1, 3))
+boxplot(rivers)
+hist(rivers)
+qqnorm(rivers)
+qqline(rivers)
+```
+The plots indicate that the distribution appears asymmetric and in this case median is preferable to mean. The lengths of the rivers are right skewed distributed. It seems that there exist outliers in the river data
+
+<span style="color:green">**Median Absolute Deviation**</span>
+
+The median absolute deviation (MAD) is a robust measure of the variability of a univariate sample of quantitative data. It is calculated as follows:
+
+$$MAD= median(|Yi – median(Yi|)$$
+
+```{r}
+mad(rivers)
+```
+
+<span style="color:green">**Interquartile Range**</span>
+
+The interquartile range tells you the spread of the middle half of your distribution.
+
+It is calculated as follows:
+
+$$IQR=Q_3-Q_1$$
+
+where $Q_3$ = 3rd quartile or 75th percentile and $Q_1$ = 1st quartile or 25th percentile
+
+```{r}
+IQR(rivers)
+```
+
+
+
+

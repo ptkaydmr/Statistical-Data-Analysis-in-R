@@ -1,0 +1,514 @@
+---
+title: "Recitation 2 (STAT 412)"
+author: "Aydemir, P."
+date: '2022-03-25'
+output:
+  rmdformats::material:
+    code_folding: show
+---
+
+# 1.Introduction
+
+<span style="color:darkred"> **Data Analysis Procedure**</span> 
+
+Data analysis is defined as a process of cleaning, transforming, and modeling data to discover useful information for business decision-making. The purpose of Data Analysis is to extract useful information from data and taking the decision based upon the data analysis.
+
+The five essential steps that make up a data analysis process flow is as follows
+
+![Figure 1:Data Analysis Process](https://learn.g2crowd.com/hubfs/data-analysis-process.png)
+
+
++ **Step 1:** Ask yourself why you’re doing this analysis, what type of data analysis you want to use, and what data you are planning on analyzing 
+
++ **Step 2:**  Guided by the requirements you’ve identified, it’s time to collect the data from your sources including case studies, surveys, interviews, questionnaires , etc. Make sure to organize the collected data for analysis
+
++ **Step 3:** Not all of the data you collect will be useful, so it’s time to clean it up. This process is where you remove white spaces, duplicate records, and basic errors. Data cleaning is mandatory before sending the information on for analysis
+
++ **Step 4:**  You now have a wealth of data. You’ve spent time cleaning it up. It’s as organized as it’ll ever be. Now you’re ready for the fun stuff. In this step, you’ll begin to slice and dice your data to extract meaningful insights from it. Using the techniques and methods of data analysis, you’ll look for hidden patterns and relationships, and find insights and predictions.
+
++ **Step 5:** The final step is interpreting the results from the data analysis. This part is essential because it’s how a business will gain actual value from the previous four steps.
+
+<span style="color:red">**Exploratory Data Analysis**</span>
+
+Exploratory data analysis (EDA) is used by data scientists to analyze and investigate data sets and summarize their main characteristics, often employing data visualization methods. It helps determine how best to manipulate data sources to get the answers you need, making it easier for data scientists to discover patterns, spot anomalies, test a hypothesis, or check assumptions.
+
+This technique involves many iterative processes to ensure that the cleaned data is further sorted to better understand the useful meaning. Data visualization techniques in data analysis tools or other graphical format and descriptive analysis techniques such as calculating the mean or median are examples of exploratory data analysis.
+
+There are four primary types of EDA:
+
+
+ Types of EDA|Description| 
+|:-------|:--------------|
+| Univariate non-graphical|It deals with one variable.The main purpose of univariate analysis is to describe the data and find patterns that exist within it.|
+| Univariate graphical|Unlike non-graphical, it provides a full picture of the data so graphical methods are required. Common types of univariate graphics include stem and leaf plot, histogram, barplot, boxplot, violin plot|
+| Multivariate nongraphical|Multivariate data contains more than one variable. Multivariate non-graphical EDA techniques generally show the relationship between two or more variables of the data through cross-tabulation or statistics| 
+| Multivariate graphical|Multivariate data uses graphics to display relationships between two or more sets of data. The most used graphic is a grouped bar plot or bar chart with each group representing one level of one of the variables. Other common types are scatter plot bubble chart, multivariate charts, etc| 
+
+<span style="color:red">**Data Manipulation**</span>
+
+Data manipulation involves modifying data to make it easier to read and to be more organized. We manipulate data for analysis and visualization. It is also used with the term ‘data exploration’ which involves organizing data using available sets of variables.
+At times, the data collection process done by machines involves a lot of errors and inaccuracies in reading. Data manipulation is also used to remove these inaccuracies and make data more accurate and precise.
+
+We’ll cover the following data manipulation techniques:
+
++ filtering and ordering rows,
+
++ renaming and adding columns,
+
++ computing summary statistics
+
+
+# 2. Performing Exploratory Data Analysis 
+
+<span style="color:darkred">**Dataset Description**</span>
+
+The Wine Quality dataset consists of red & white wine samples. The inputs include objective tests (e.g. pH values) and the output is based on sensory data (median of at least 3 evaluations made by wine experts). Each expert graded the wine quality between 0 (very bad) and 10 (very excellent).
+
+The dataset input variables (based on physicochemical tests) are:
+
+> 1. fixed acidity (tartaric acid - g / dm^3)
+> 2. volatile acidity (acetic acid - g / dm^3)
+> 3. citric acid (g / dm^3)
+> 4. residual sugar (g / dm^3)
+> 5. chlorides (sodium chloride - g / dm^3
+> 6. free sulfur dioxide (mg / dm^3)
+> 7. total sulfur dioxide (mg / dm^3)
+> 8. density (g / cm^3)
+> 9. pH
+> 10. sulphates (potassium sulphate - g / dm^3)
+> 11. alcohol (% by volume)
+> 12. type (1=red type & 2=white type)
+
+The output variable (based on sensory data) is:
+
+> quality (score between 0 and 10)
+
+The objective of this analysis is to understand better what wine features (variables 1-12) may have most impact on wine good or bad quality. Now, let us start with learning more about wine dataset.
+
+<span style="color:darkblue">**!! Before importing the data, do not forget to look the working directory by `getwd()` !!**</span>
+
+
+```{r}
+wine<-read.csv("wine.csv",header=TRUE)
+head(wine)
+```
+```{r}
+dim(wine)
+```
+Wine data set comprises of 6497 observations and 13 features. Now, let us find out the class of each variables in the dataset. 
+
+```{r}
+str(wine)
+```
+When examining the data description, There are many numerical variables in the data.Only  quality and type variables are integer type. All column names are consistent. However, there seems to be a problem with the type variable. According to the data description, type variable seems to be categorical variable but the output shows that type variable has wrong class so now we shall take action to change the class of the type. Also let us assign red to 1 and white to 2 to easily observe the types of wine.
+
+```{r}
+type2<-ifelse(wine$type==1,"red","white") ##assigning "red" and "white"
+class(type2)
+wine$type<-as.factor(type2) ##change the class of type as factor
+```
+
+```{r}
+sum(is.na(wine))
+```
+
+
+```{r}
+summary(wine)
+```
+## 2.2. Grammar of Graphics (ggplot)
+
+`ggplot2` is an R package used for statistical computing and data representation using data visualization, based on The Grammar of Graphics. It follows underlying graphics called Grammar of Graphics which includes certain rules and independent components which can be used to represent data in various formats. You provide the data, tell ggplot2 how to map variables to aesthetics, what graphical primitives to use, and it takes care of the details.
+
+All plots are composed of the data, the information you want to visualise, and a mapping, the description of how the data’s variables are mapped to aesthetic attributes. 
+
+The basic parts of ggplot is
+
+Plot = data + Aesthetics + Geometry
+
+> **data** refers to information you want to visualize.
+
+> **Aesthetics** includes the specific variables that you use in drawing. i.e, x and y variables. It is also used to tell R how data are displayed in a plot, e.g. color, size and shape of points etc.
+
+> **Geometry** refers to the type of graphics (bar chart, histogram, box plot, line plot, density plot, dot plot etc.) To see the list of geometric functions, please visit https://ggplot2.tidyverse.org/reference/
+
+The most common functions are 
+
+```r
+geom_point() = Scatter Plot
+
+geom_bar() = Bar Plot
+
+geom_line() = Line Plot
+
+geom_histogram() = Histogram
+
+geom_boxplot() = Box Plot
+
+geom_density() = Density Plot
+```
+
+Besides the functions, the mostly used arguments or functions are as follows:
+
+```r
+##Functions##
+
+geom_text() = Add label or number on your plot
+
+coord_flip() = Rotate your plot 
+
+theme() = Arrange the theme of your plot, e.g size of axis names etc.
+
+facet_wrap() & facet_grid() = Plot for different subject of your data
+
+scale_color_manual() = Change the color of your plot manually.
+
+labs() = Set title, axis name etc. 
+
+##Arguments##
+
+col = Change color of your plot by third variable (in aesthetics part)
+
+group= Divide your data into third group (in aesthetics part)
+
+color = Change frame of your box / bar or bin (in geom part)
+
+fill = Fill your box / bar or bin (in geom part)
+```
+
+<span style="color:darkred">**Univariate EDA**</span>
+
+**Q1.** What is the frequency distribution of quality of wine?
+
+```{r}
+tab<-data.frame(table(wine$quality))
+tab
+
+```
+```{r}
+library(ggplot2)
+ggplot(tab,aes(x=Var1,y=Freq,fill=Var1))+geom_bar(stat="identity")+labs(title="Bar Plot of Quality of Wine",y="Freq",x="Level")
+```
+If you  want to show the frequency of each quality level on bar plot, please add `geom_text()`
+
+```{r}
+ggplot(tab,aes(x=Var1,y=Freq,fill=Var1))+geom_bar(stat="identity")+labs(title="Bar Plot of Quality of Wine",y="Freq",x="Level")+geom_text(aes(label=Freq))
+```
+
+```{r}
+summary(wine$quality)
+```
+
+According to dataset documentation, the quality value should be between 0-10. In the dataset (based on the bar plot and numerical summary), the minimum quality value is 3 and maximum is 8. The majority of the wines (more than 4500) have either 5 or 6 ranking for their quality. About 1079 wines have quality ranking as 7, but the number is not as significant as 5 and 6. The rest are either 3, 4 or 8. The average (mean) quality of red wines in the database is 5.80 and median is 6.
+
+As we want to find variables differentiating most good or bad wines, it might be a good idea to bin quality variable into 3 categories (thus converting it into a factor variable). This may reduce comparison complexity and improve readability of the results.
+
+Now, The quality variable will be split into 3 bins: low [0-5), medium [5-7) and high [7-10].
+
+
+```{r}
+wine$bin.qual <- wine$quality                           
+wine[wine$quality<5,]$bin.qual <- "low" 
+wine[wine$quality>=5 & wine$quality<7, ]$bin.qual <- "medium" 
+wine[wine$quality>=7,]$bin.qual <- "high" 
+wine$bin.qual<-as.factor(wine$bin.qual)
+summary(wine$bin.qual)
+
+
+```
+
+```{r}
+tab<-data.frame(table(wine$bin.qual))
+ggplot(tab,aes(x=Var1,y=Freq,fill=Var1))+geom_bar(stat="identity")+labs(title="Bar Plot for Quality Category",y="Freq",x="Level")+geom_text(aes(label=Freq))+coord_flip()
+
+```
+The number of observations in each quality interval is not balanced with the rest. Most observations are in the Medium category (4974), 1277 are in the High category and 146 in the Low category. The low number of observations in the Low and High categories may influence quality of our analysis.
+
+**Q2.** What is the distribution of fixed.acidity and volatile.acidity?
+
+```{r}
+p2<-ggplot(wine, aes(x=fixed.acidity))+ geom_histogram(color="darkblue",fill="lightyellow") #binwidth argument controls the width of each bin along the X-axis
+p3<-ggplot(wine, aes(x=volatile.acidity))+ geom_histogram(color="darkblue",fill="blue") #binwidth argument controls the width of each bin along the X-axis
+library(gridExtra)
+grid.arrange(p2,p3,nrow=1,ncol=2)
+```
+As it is inferred from the plot, fixed acidity have some outliers and peaks between 6 and 7
+volatile acidity has quite a few outliers with high values, also slightly skewed to the right.
+
+
+<span style="color:darkred">**Multivariate EDA**</span>
+
+**Q3.** What is the association between PH and fixed.acidity?
+
+```{r}
+ggplot(wine,aes(x=pH,y=fixed.acidity))+geom_point(col="darkred")+labs(title = "The relationship between PH and fixed.acidity")
+
+```
+
+```{r}
+ggplot(wine,aes(x=pH,y=fixed.acidity))+geom_point(col="darkred")+labs(title = "The relationship between PH and fixed.acidity")+geom_smooth() ##adding trend line
+```
+As it can be seen from the plot above, there is a negative association among PH and fixed.acidicity. In other words, as PH value increases, fixed.acidicity tends to decrease
+
+**Q4.** What is the association between PH and fixed.acidity by type of wine?
+
+```{r}
+ggplot(wine,aes(x=pH,y=fixed.acidity))+geom_point(col="darkblue")+labs(title = "The relationship between PH and fixed.acidity accordng to the type of wine")+geom_smooth()+facet_wrap(.~type)
+
+```
+In both wine types, we can see a negative association among these variables.
+
+**Q5.** What is the association between residual sugar and fixed.acidity by quality level of wine and density?
+
+*Bubble Plot :* A bubble plot is a scatter plot with a third numeric variable mapped to circle size. It also enable us to include one categorical variable as a fourth one.
+
+In order to explain the concept, I would like to use a sample of data
+
+```{r}
+set.seed(412)
+s = wine[sample(1:nrow(wine),50),]
+ggplot(s,aes(x=residual.sugar,y=fixed.acidity,size=density,col=bin.qual))+geom_point()+labs(title="Association between residual sugar and fixed.acidity by Quality level of wine and Density")
+
+```
+From the bubble plot, it can be inferred that there is no association between fixed acidity and residual sugar. In addition, it seems that as the residual sugar increases, density also rise. Similary, as the fixed acidity increases, density also increases.
+
+**Q6.** How does the amount of the citric acid affect the quality of wine?
+
+To find the relationship between the two variables, we use the scatter plot.
+
+```{r}
+ggplot(wine,aes(x=quality,y=citric.acid))+geom_point()+labs(title="Relationship between Citric Acid  and Quality of wine")
+```
+The plot suffers from overplotting which makes interpretation harder because the quality of wine is discrete variable. To draw scatter plot for discrete and continuous variable, we use "jittering".
+
+There are some suggested solutions for this problem. To see the list click here, and one of them is jittering.
+
+Jitter Plot: Random noise are added to the location of each point to remove overplotting.
+
+```{r}
+ggplot(wine,aes(x=quality,y=citric.acid))+geom_point(position="jitter")+labs(title="Relationship between Citric Acid  and Quality of wine")
+```
+There is no relationship between the citric acid and quality. That is, the citric acid does not affect on the quality of wine?
+
+**Q7.** How does pH of wine alcohol distribute by type of wine?
+
+*Violin plot:* A violin plot is a hybrid of a box plot and a kernel density plot, which shows peaks in the data. It is used to visualize the distribution of numerical data. Unlike a box plot that can only show summary statistics, violin plots depict summary statistics and the density of each variable.
+
+![Figure 2: Violin Plot](https://images.ctfassets.net/fi0zmnwlsnja/sdfgtcRp16wTNOcRceGQm/5bfcb73d2261d49ff20dd7857e0152b1/Screen_Shot_2019-03-01_at_11.36.10_AM.png)
+Violin plots have many of the same summary statistics as box plots:
+
++ the white dot represents the median
++ the thick gray bar in the center represents the interquartile range
++ the thin gray line represents the rest of the distribution, except for points that are determined to be “outliers” using a method that is a function of the interquartile range.
+
+On each side of the gray line is a kernel density estimation to show the distribution shape of the data. Wider sections of the violin plot represent a higher probability that members of the population will take on the given value; the skinnier sections represent a lower probability
+
+Let us apply violin plot using ggplot()
+
+```{r}
+p <- ggplot(wine, aes(x=type, y=alcohol, fill=type)) + geom_violin(trim=FALSE)  + geom_boxplot(width=0.2,fill="beige") 
+p
+```
+
+The violin plot shows the relationship of feed type to chick weight. The box plot elements show the median alcohol for the red wines is almost equal to for the white wines.  
+
+**Q8.** How is the fixed acidity affected by type of wine and quality level of wine? 
+
+```{r}
+p1 <- ggplot(wine, aes(x=bin.qual, y=fixed.acidity, fill=type)) + geom_violin()
+p1
+p2 <- ggplot(wine, aes(x=bin.qual, y=fixed.acidity, fill=type)) + geom_boxplot()
+p2
+library(gridExtra)
+grid.arrange(p1,p2,ncol=2)
+
+
+```
+**Exercise 1: ** Interpret these plots !!
+
+## 2.1. Lattice Plots
+
+<span style="color:darkred">**Lattice Plots**</span>
+
+The Lattice plots in R is useful to visualize the statistical information. Though it looks like Barplot, Histograms display data in equal intervals. Let us see how to Create a Lattice Histogram using the lattice library, Format its color, adding labels, and drawing multiple Histograms.
+
+
+**Q9.** What is the association between residual sugar and total sulfur dioxide by quality level of wine?
+
+Because both residual sugar and total sulfur dioxide are continuous variables, we use scatter plot to show the relationship between these variables. In lattice plot, `xyplot()` gives the scatter plot.  To draw scatter plot for each quality level, we add `| bin.qual` to xyplot() function.
+
+```{r}
+library(lattice)
+xyplot(residual.sugar ~ total.sulfur.dioxide | bin.qual , data=wine , pch=20 , cex=0.5 , col=rgb(0.2,0.4,0.8,0.5) )
+
+```
+Interpretation:  Residual sugar and total sulfur dioxide have weakly positive relationship in each quality level of wine
+
+**Q10.** How does the alcohol amount distribute by type of wine?
+
+To find the distribution of alcohol, histogram is used. In lattice plot , `histogram()` function is used to draw histogram.
+
+```{r}
+histogram(~ alcohol | type, data = wine, breaks = 20)
+```
+
+We can say that alcohol has unimodal distribution for both type of wine and right skewed distribution.
+
+**Visualization of Correlation Matrix**
+
+Correlation refers to the relationship between two variables. It refers to the degree of linear correlation between any two random variables. This relation can be expressed as a range of values expressed within the interval [-1, 1]. The value -1 indicates a perfect non-linear (negative) relationship, 1 is a perfect positive linear relationship and 0 is an intermediate between neither positive nor negative linear interdependency. However, a value of 0 doesn’t indicate the variables to be independent of each other completely. Correlation Matrices compute the linear relationship degree between a set of random variables, taking one pair at a time and performing for each set of pairs within the data.
+
+Let us compute correlation of coefficient for wine quality data
+
+```{r}
+corr<-cor(wine[,c(1:12)])
+corr
+```
+```{r}
+library(corrplot)
+corrplot(corr, method="circle")
+
+```
+As it is seen from correlation matrix, there is weak relationship between the some variables. For example, the correlation between density and alcohol is -0.686745422. Similarly, the relationship between density and residual sugar is weak because the correlation is  0.55251695. There is no linear relationship between citric asid and chloride because correlation coefficient is 0.03899801.
+
+# 3. Conducting Data Manipulation 
+
+We’ll use mainly the popular `dplyr` R package, which contains important R functions to carry out easily your data manipulation. It is built to be fast, highly expressive, and open-minded about how your data is stored. It is installed as part of the `tidyverse` meta-package, it is among those loaded via `r library(tidyverse)`
+
+In the final section, we’ll show you how to group your data by a grouping variable, and then compute some summary statistics on each subset. You will also learn how to chain your data manipulation operations.
+
+**Main data manipulation functions**
+
+There are 8 fundamental data manipulation verbs that you will use to do most of your data manipulations. These functions are included in the dplyr package:
+
+Function|Description| 
+|:-------|:--------------|
+|filter() |Pick rows (observations/samples) based on their values.
+|distinct() | Remove duplicate rows.
+|arrange()| Reorder the rows.
+|select()| Select columns (variables) by their names.
+|rename()| Rename columns.
+|mutate() and transmutate()| Add/create new variables.
+|summarise()| Compute statistical summaries (e.g., computing the mean or the sum)
+
+Now, we will learn how to easily perform data manipulation using R software. Thus, we will use `starwars` dataset to gain insight about `dplyr`
+
+The original data, from SWAPI, the Star Wars API, https://swapi.dev/, has been revised to reflect additional research into gender and sex determinations of characters.
+
+**NOTE: ** Starwars data is tibbles. Tibbles are a modern take on data frames. They keep the features that have stood the test of time, and drop the features that used to be convenient but are now frustrating (i.e. converting character vectors to factors). More information about tibble click https://r4ds.had.co.nz/tibbles.html
+
+
+```{r}
+#install.packages("tidyverse")
+library(tidyverse)
+head(starwars)
+```
+ The tibble still behaves exactly as a it would as a standard data.frame such as 
+
+```{r}
+starwars$name
+```
+`starwars$name` will produce a vector with the names of all the characters.
+
+<span style="color:darkgreen">**Selecting Columns**</span>
+
+Lets say we want to choose the name and homeworld columns from our starwars data, how can we do that by `dplyr()`? 
+
+```{r}
+select(starwars, name, homeworld)
+```
+or you can use :
+```{r}
+starwars %>% select(name, homeworld)
+```
+
+**!! what does %>% do ?** 
+
+This is a pipe - it essentially means, take the thing on the left and apply the function on the right to it. You can use it create chains of functions which you can easily apply to multiple data.frames if you need. It takes a bit of getting used to, but it can often clarify code.
+
+Pipe operator lets us wrap multiple functions together. It is denoted as %>% . It can be used with functions like filter(), select(), arrange(), summarise(), group_by(), etc
+
+<span style="color:darkgreen">**Filtering Data**</span>
+
+In order to extract rows, filter() is applied. For example, we want to just select humans from our starwars data.
+
+```{r}
+filter(starwars, species == "Human")
+```
+or you can use `pipe` operator
+```{r}
+starwars %>% filter(species == "Human")
+```
+Let’s suppose we want to extract all individuals that are Human and that are from Tatooine as their homeworld.
+
+```{r}
+starwars %>% filter(species == "Human", homeworld == "Tatooine")
+```
+
+<span style="color:darkgreen">**Filtering and Selecting Data**</span>
+
+if you want to do multiple things to a dataset at once, you need to get your data into a certain format or just want to subset it to only the variables you are interested in. For example, let us get the name, height and year of birth for all human species?
+
+To find this, we firstly filter on the rows species=="human". Then, we select "name","height" and "birth_year". Let us find using `dplyr` solution.
+
+```{r}
+starwars %>% filter(species == "Human") %>% select(name, height, birth_year)
+```
+**Exercise 2:** Find the name and the year of the birth for all males whose homeworld is Tatooine ?
+
+<span style="color:darkgreen">**Summarizing Data**</span>
+
+Let us to count the number of different species there are in the data. If we want to count how many species there are, all we need to do is count the occurrence of each of these
+
+```{r}
+starwars %>% group_by(species) %>% tally()
+```
+
+The logic behind this is to be firstly grouped our dataset by species using `group_by` and then counted the number of rows in each group using `tally`.
+
+Let’s say we want to count the number of each gender of within each species. We would do it like so.
+
+```{r}
+starwars %>% group_by(species, gender) %>% tally()
+```
+We can do a lot more than just count occurrences with this functionality from dplyr. Perhaps we want to know the average height and mass of each species
+
+```{r}
+starwars %>% group_by(species) %>% summarise(mean_height = mean(height, na.rm = T),
+                                             mean_mass = mean(mass, na.rm = T))
+```
+Since we used the mean function on both variables, we can actually simplify this even further like so:
+
+```{r}
+starwars %>% group_by(species) %>% summarise_at(vars(height, mass), mean, na.rm = T)
+```
+
+<span style="color:darkgreen">**Creating New Column**</span>
+
+Create body mass index which is calculated as $BMI=kg/m^2$ of each character
+
+In starwars dataset, height gives  the height of the character in cm and mass gives the weight of the character in kg.
+
+`mutate()` function create the new column  into the data
+
+
+```{r}
+mutate(starwars, BMI = mass/((height/100)^2))
+```
+
+<span style="color:darkgreen">**Sorting Data**</span>
+
+Now, let us Let us sort the characters by birth year
+
+```{r}
+arrange(starwars, birth_year) 
+```
+```{r}
+#For descending order, use desc(birth_year)
+arrange(starwars, desc(birth_year))
+```
+
+<span style="color:turquoise">**Hope you have a fun and restful weekend :)**</span>
+
+
+![](https://media.giphy.com/media/LXfpI3nNbfCm91llsA/giphy.gif)
